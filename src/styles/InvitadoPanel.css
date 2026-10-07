@@ -1,0 +1,169 @@
+.invitado-panel {
+  flex: 1;
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.invitado-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.invitado-header h2 {
+  color: #e2e8f0;
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.invitado-subtitle {
+  color: #cbd5e1;
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}
+
+.active-count {
+  background: #3b82f6;
+  color: white;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.monitor-card {
+  background: #1e293b;
+  border: 3px solid #475569;
+  border-radius: 1rem;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  height: 100%;
+}
+
+.monitor-card.active {
+  border-color: #3b82f6;
+  box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+}
+
+.monitor-card.inactive {
+  opacity: 0.7;
+  border-color: #475569;
+}
+
+.card-status {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  padding: 1rem;
+  text-align: center;
+  border-bottom: 2px solid #475569;
+}
+
+.status-indicator {
+  font-size: 2rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.monitor-card.inactive .status-indicator {
+  animation: none;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.card-content {
+  padding: 1.5rem;
+}
+
+.card-content h3 {
+  color: #e2e8f0;
+  margin: 0 0 0.5rem 0;
+  font-size: 1.3rem;
+}
+
+.card-type {
+  color: #60a5fa;
+  margin: 0 0 1rem 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.time-section,
+.cost-section {
+  background: #0f172a;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.time-label,
+.cost-label {
+  color: #cbd5e1;
+  margin: 0 0 0.5rem 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.time-value,
+.cost-value {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+  font-family: 'Courier New', monospace;
+}
+
+.time-value {
+  color: #60a5fa;
+}
+
+.cost-value {
+  color: #10b981;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 1.5rem;
+  color: #cbd5e1;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.no-active {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #cbd5e1;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 768px) {
+  .invitado-panel {
+    padding: 1rem;
+  }
+
+  .monitor-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .monitor-card {
+    border-width: 2px;
+  }
+
+  .invitado-header h2 {
+    font-size: 1.3rem;
+  }
+}

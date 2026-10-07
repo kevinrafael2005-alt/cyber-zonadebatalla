@@ -1,0 +1,141 @@
+.ticket {
+  background: #1e293b;
+  border: 2px solid #3b82f6;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  max-width: 400px;
+  font-family: 'Courier New', monospace;
+  color: #e2e8f0;
+}
+
+.ticket-header {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.ticket-header h2 {
+  color: #60a5fa;
+  margin: 0 0 0.25rem 0;
+  font-size: 1.3rem;
+}
+
+.ticket-subtitle {
+  color: #cbd5e1;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ticket-divider {
+  color: #475569;
+  text-align: center;
+  margin: 1rem 0;
+  user-select: none;
+}
+
+.ticket-info,
+.ticket-details,
+.ticket-amounts {
+  margin-bottom: 1rem;
+}
+
+.ticket-row,
+.detail-row,
+.amount-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
+.ticket-row span:first-child,
+.detail-row span:first-child,
+.amount-row span:first-child {
+  text-align: left;
+}
+
+.ticket-row span:last-child,
+.detail-row span:last-child,
+.amount-row span:last-child {
+  text-align: right;
+}
+
+.bold {
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.amount-row {
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+
+.amount-row.subtotal {
+  color: #cbd5e1;
+  border-top: 1px solid #475569;
+  padding-top: 0.75rem;
+}
+
+.amount-row.total {
+  color: #60a5fa;
+  font-size: 1rem;
+  border-bottom: 2px solid #3b82f6;
+  padding-bottom: 0.5rem;
+}
+
+.amount-row.payment {
+  color: #cbd5e1;
+  margin-top: 0.75rem;
+}
+
+.amount-row.change {
+  color: #10b981;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ticket-footer {
+  text-align: center;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #475569;
+}
+
+.ticket-footer p {
+  margin: 0.25rem 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.ticket-id {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+@media print {
+  .ticket {
+    border: none;
+    background: white;
+    color: black;
+    box-shadow: none;
+  }
+
+  .ticket-divider {
+    color: black;
+  }
+
+  .amount-row.total {
+    border-bottom: 2px solid black;
+  }
+
+  .ticket-header h2 {
+    color: black;
+  }
+
+  .ticket-row span:last-child,
+  .amount-row span:last-child,
+  .detail-row span:last-child {
+    color: black;
+  }
+}

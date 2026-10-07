@@ -1,0 +1,187 @@
+.transaction-history {
+  background: #1e293b;
+  border: 2px solid #475569;
+  border-radius: 0.75rem;
+  padding: 2rem;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.history-header {
+  margin-bottom: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.filter-group label {
+  color: #e2e8f0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.filter-group input[type="date"] {
+  padding: 0.5rem 1rem;
+  background: #0f172a;
+  border: 2px solid #475569;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.filter-group input[type="date"]:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+}
+
+.summary-item {
+  background: #0f172a;
+  border: 2px solid #3b82f6;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.summary-item span {
+  display: block;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.summary-item strong {
+  display: block;
+  color: #60a5fa;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.transactions-table {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead {
+  background: #0f172a;
+  border-bottom: 2px solid #3b82f6;
+}
+
+th {
+  padding: 1rem;
+  text-align: left;
+  color: #e2e8f0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+tbody tr {
+  border-bottom: 1px solid #475569;
+  transition: all 0.3s ease;
+}
+
+tbody tr:hover {
+  background: #0f172a;
+  box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.1);
+}
+
+td {
+  padding: 1rem;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.machine-name {
+  color: #60a5fa;
+  font-weight: 600;
+}
+
+.amount {
+  font-family: 'Courier New', monospace;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.no-data {
+  text-align: center;
+  padding: 2rem !important;
+  color: #cbd5e1;
+}
+
+.btn-view-ticket {
+  padding: 0.5rem 1rem;
+  background: #3b82f6;
+  border: none;
+  border-radius: 0.5rem;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.8rem;
+}
+
+.btn-view-ticket:hover {
+  background: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+@media (max-width: 768px) {
+  .transaction-history {
+    padding: 1rem;
+  }
+
+  .history-header {
+    flex-direction: column;
+  }
+
+  .filter-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-group label {
+    white-space: normal;
+  }
+
+  .transactions-table {
+    font-size: 0.8rem;
+  }
+
+  th,
+  td {
+    padding: 0.5rem;
+  }
+
+  .btn-view-ticket {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.7rem;
+  }
+}
