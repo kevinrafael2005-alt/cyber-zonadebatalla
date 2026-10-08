@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getMachines, getMachineTypes, addMachine, deleteMachine, updateMachine, updateMachineType, getTransactions, formatCurrency } from '../services/storage'
+import { startRealtimeSync, stopRealtimeSync } from '../services/realtime'
 import MachineForm from './MachineForm'
 import TransactionHistory from './TransactionHistory'
 import UserManagement from './UserManagement'
@@ -16,13 +17,23 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     loadData()
-    const interval = setInterval(loadData, 5000)
-    return () => clearInterval(interval)
+
+    // Iniciar sincronización en tiempo real
+    startRealtimeSync(() => {
+      loadData()
+    })
+
+    return () => {
+      stopRealtimeSync()
+    }
   }, [])
 
   const loadData = () => {
-    setMachines(getMachines())
-    setMachineTypes(getMachineTypes())
+    const machines = getMachines()
+    const types = getMachineTypes()
+    setMachines(machines)
+    setMachineTypes(types)
+    console.log('📦 Datos cargados:', { machines: machines.length, types: types.length })
   }
 
   const handleAddMachine = (machineData) => {

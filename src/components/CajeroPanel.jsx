@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
 import { getMachines, getMachineTypes, startMachine, stopMachine, calculateTime, calculateCost, addTransaction } from '../services/storage'
+import { startRealtimeSync, stopRealtimeSync } from '../services/realtime'
 import CajeroMachine from './CajeroMachine'
 import CajaRegistradora from './CajaRegistradora'
+import CashSummary from './CashSummary'
 import '../styles/CajeroPanel.css'
 
 export default function CajeroPanel() {
@@ -9,11 +11,25 @@ export default function CajeroPanel() {
   const [machineTypes, setMachineTypes] = useState([])
   const [selectedMachine, setSelectedMachine] = useState(null)
   const [showCaja, setShowCaja] = useState(false)
+  const [tick, setTick] = useState(0) // Forzar re-render cada segundo
 
   useEffect(() => {
     loadData()
-    const interval = setInterval(loadData, 1000)
-    return () => clearInterval(interval)
+
+    // Iniciar sincronización en tiempo real
+    startRealtimeSync(() => {
+      loadData()
+    })
+
+    // Timer para actualizar tiempos cada segundo
+    const interval = setInterval(() => {
+      setTick(t => t + 1)
+    }, 1000)
+
+    return () => {
+      clearInterval(interval)
+      stopRealtimeSync()
+    }
   }, [])
 
   const loadData = () => {
@@ -21,8 +37,8 @@ export default function CajeroPanel() {
     setMachineTypes(getMachineTypes())
   }
 
-  const handleStartMachine = (machineId) => {
-    startMachine(machineId)
+  const handleStartMachine = (machineId, requestedMinutes) => {
+    startMachine(machineId, requestedMinutes)
     loadData()
   }
 
@@ -80,9 +96,10 @@ export default function CajeroPanel() {
               type={type}
               time={{ hours, minutes }}
               cost={cost}
-              onStart={() => handleStartMachine(machine.id)}
+              onStart={(mins) => handleStartMachine(machine.id, mins)}
               onStop={() => handleStopMachine(machine.id)}
               onCharge={() => handleSelectMachine(machine)}
+              onUpdate={loadData}
             />
           )
         })}
@@ -95,6 +112,8 @@ export default function CajeroPanel() {
           onClose={handleCloseModal}
         />
       )}
+
+      <CashSummary />
     </div>
   )
 }
