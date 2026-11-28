@@ -203,3 +203,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.cash-reset-info {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}

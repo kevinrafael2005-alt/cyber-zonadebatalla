@@ -1,43 +1,63 @@
 import { useState } from 'react'
-import { calculateCost, formatCurrency } from '../services/storage'
+import { calculateCost, minutesForAmount, getHalfHourRate, formatCurrency, getClients, getClientRewards, getClientBonusMinutes, REWARD_MINUTES } from '../services/storage'
 import '../styles/TimeSessionSelector.css'
+import '../styles/ClientRegistry.css'
 
-const PRESET_TIMES = [
-  { label: '⏱️ Tiempo Libre', minutes: null }, // null = sin límite
-  { label: '30 minutos', minutes: 30 },
-  { label: '1 hora', minutes: 60 },
-  { label: '2 horas', minutes: 120 },
-  { label: '3 horas', minutes: 180 },
-  { label: '5 horas', minutes: 300 }
-]
+const FREE = 'libre'
 
-export default function TimeSessionSelector({ machine, machineType, onStart, onClose }) {
-  const [selectedTime, setSelectedTime] = useState(60) // Por defecto 1 hora
-  const [customTime, setCustomTime] = useState('')
+const formatMinutes = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+
+// Se captura dinero y se convierte a tiempo. mode="add" es para sumar tiempo a una sesión
+export default function TimeSessionSelector({ machine, machineType, mode = 'start', onStart, onClose }) {
+  const isAdding = mode === 'add'
+  const hourly = machineType?.hourlyRate || 0
+  const presets = [
+    ...(isAdding ? [] : [{ label: '⏱️ Tiempo Libre', amount: FREE }]),
+    { label: '30 minutos', amount: getHalfHourRate(machineType) },
+    { label: '1 hora', amount: hourly },
+    { label: '2 horas', amount: calculateCost(120, machineType) },
+    { label: '3 horas', amount: calculateCost(180, machineType) },
+    ...(isAdding ? [] : [{ label: '5 horas', amount: calculateCost(300, machineType) }])
+  ]
+
+  const [selectedAmount, setSelectedAmount] = useState(hourly)
+  const [customAmount, setCustomAmount] = useState('')
   const [useCustom, setUseCustom] = useState(false)
+  const [clients] = useState(() => (isAdding ? [] : getClients()))
+  const [clientId, setClientId] = useState('')
 
-  const getTimeMinutes = () => {
-    return useCustom && customTime ? parseInt(customTime) : selectedTime
-  }
+  const amount = useCustom && customAmount ? Math.round(parseFloat(customAmount) || 0) : selectedAmount
+  const isFree = amount === FREE
+  const minutes = isFree ? null : minutesForAmount(amount, machineType)
 
-  const isTimeLimited = getTimeMinutes() !== null
-  const estimatedCost = isTimeLimited
-    ? calculateCost(getTimeMinutes(), machineType?.hourlyRate || 0)
-    : 0
+  const client = clients.find(c => c.id === clientId)
+  const rewards = client ? getClientRewards(client) : null
+  const bonusMinutes = getClientBonusMinutes(client)
+  const clientInfo = client ? { clientId: client.id, clientName: client.name } : {}
 
   const handleStart = () => {
-    const minutes = getTimeMinutes()
-    if (minutes && minutes > 0) {
-      onStart(minutes)
-      onClose()
+    if (isFree) {
+      onStart(null, null, clientInfo)
+    } else if (minutes > 0) {
+      onStart(minutes, amount, clientInfo)
     }
+  }
+
+  // La hora de premio se inicia como tiempo pedido de 60 min a $0
+  const handleUseReward = () => {
+    onStart(REWARD_MINUTES, 0, { ...clientInfo, freeMinutes: REWARD_MINUTES, freeSource: 'horas', redeemReward: true })
+  }
+
+  // El tiempo ganado en la ruleta se usa completo en esta sesión
+  const handleUseBonus = () => {
+    onStart(bonusMinutes, 0, { ...clientInfo, freeMinutes: bonusMinutes, freeSource: 'ruleta', redeemBonus: bonusMinutes })
   }
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content timer-selector" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>⏱️ Seleccionar Tiempo</h2>
+          <h2>{isAdding ? '➕ Agregar Tiempo' : '⏱️ Seleccionar Tiempo'}</h2>
           <button className="close-btn" onClick={onClose}>✕</button>
         </div>
 
@@ -45,67 +65,92 @@ export default function TimeSessionSelector({ machine, machineType, onStart, onC
           <div className="machine-info">
             <h3>{machine.name}</h3>
             <p>{machineType?.name}</p>
-            <p className="rate-info">Tarifa: {formatCurrency(machineType?.hourlyRate)}/hora</p>
+            <p className="rate-info">
+              Hora: {formatCurrency(hourly)} · Media hora: {formatCurrency(getHalfHourRate(machineType))}
+            </p>
           </div>
+
+          {!isAdding && (
+            <div className="client-picker">
+              <h3>👤 Cliente</h3>
+              <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
+                <option value="">Sin registrar</option>
+                {clients.map(c => {
+                  const r = getClientRewards(c)
+                  const bonus = getClientBonusMinutes(c)
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {c.name}{r.available > 0 ? ` 🎁 (${r.available} h gratis)` : ''}{bonus > 0 ? ` 🎡 (${formatMinutes(bonus)})` : ''}
+                    </option>
+                  )
+                })}
+              </select>
+              {client && (
+                <p className="client-picker-info">
+                  Lleva {Math.floor((client.totalMinutes || 0) / 60)}h {(client.totalMinutes || 0) % 60}m acumuladas
+                  {rewards.available === 0 && ` · le faltan ${Math.floor(rewards.minutesToNext / 60)}h ${rewards.minutesToNext % 60}m para su hora gratis`}
+                </p>
+              )}
+              {rewards?.available > 0 && (
+                <button type="button" className="btn-reward" onClick={handleUseReward}>
+                  🎁 Usar 1 hora gratis ({rewards.available} disponible{rewards.available > 1 ? 's' : ''})
+                </button>
+              )}
+              {bonusMinutes > 0 && (
+                <button type="button" className="btn-reward btn-bonus" onClick={handleUseBonus}>
+                  🎡 Usar {formatMinutes(bonusMinutes)} ganados en la ruleta
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="time-options">
             <h3>Tiempos Predefinidos</h3>
             <div className="preset-grid">
-              {PRESET_TIMES.map(preset => (
+              {presets.map(preset => (
                 <button
-                  key={preset.minutes}
-                  className={`preset-btn ${!useCustom && selectedTime === preset.minutes ? 'active' : ''}`}
+                  key={preset.label}
+                  className={`preset-btn ${!useCustom && selectedAmount === preset.amount ? 'active' : ''}`}
                   onClick={() => {
-                    setSelectedTime(preset.minutes)
+                    setSelectedAmount(preset.amount)
                     setUseCustom(false)
-                    setCustomTime('')
+                    setCustomAmount('')
                   }}
                 >
                   {preset.label}
+                  {preset.amount !== FREE && <span className="preset-price">{formatCurrency(preset.amount)}</span>}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="custom-time">
-            <h3>O Ingresa Tiempo Personalizado</h3>
+            <h3>O Ingresa el Dinero que te Dieron</h3>
             <div className="custom-input-group">
+              <span className="unit">$</span>
               <input
                 type="number"
                 min="1"
-                max="1440"
-                value={customTime}
+                step="1"
+                value={customAmount}
                 onChange={(e) => {
-                  setCustomTime(e.target.value)
-                  if (e.target.value) {
-                    setUseCustom(true)
-                  }
+                  setCustomAmount(e.target.value)
+                  setUseCustom(!!e.target.value)
                 }}
-                placeholder="Minutos (ej: 45, 90, 120)"
+                placeholder="Pesos (ej: 17, 25, 50)"
+                autoFocus
               />
-              <span className="unit">minutos</span>
+              <span className="unit">pesos</span>
             </div>
-            {customTime && (
+            {useCustom && minutes > 0 && (
               <p className="time-preview">
-                = {Math.floor(parseInt(customTime) / 60)}h {parseInt(customTime) % 60}m
+                = {formatMinutes(minutes)}
               </p>
             )}
           </div>
 
           <div className="cost-section">
-            {isTimeLimited ? (
-              <>
-                <div className="cost-display">
-                  <label>Costo Estimado:</label>
-                  <div className="cost-value">
-                    {formatCurrency(estimatedCost)}
-                  </div>
-                </div>
-                <p className="cost-details">
-                  por {Math.floor(getTimeMinutes() / 60)}h {getTimeMinutes() % 60}m
-                </p>
-              </>
-            ) : (
+            {isFree ? (
               <>
                 <div className="cost-display">
                   <label>Modalidad:</label>
@@ -117,6 +162,19 @@ export default function TimeSessionSelector({ machine, machineType, onStart, onC
                   Se cobra según el tiempo real utilizado
                 </p>
               </>
+            ) : (
+              <>
+                <div className="cost-display">
+                  <label>{isAdding ? 'Tiempo a Agregar:' : 'Tiempo:'}</label>
+                  <div className="cost-value">
+                    {formatMinutes(minutes)}
+                  </div>
+                </div>
+                <p className="cost-details">
+                  por {formatCurrency(amount || 0)}
+                  {isAdding && machine.requestedMinutes && ` · quedará en ${formatMinutes(machine.requestedMinutes + minutes)}`}
+                </p>
+              </>
             )}
           </div>
 
@@ -124,8 +182,8 @@ export default function TimeSessionSelector({ machine, machineType, onStart, onC
             <button className="btn-cancel" onClick={onClose}>
               Cancelar
             </button>
-            <button className="btn-confirm" onClick={() => onStart(getTimeMinutes())}>
-              ✅ Iniciar Sesión
+            <button className="btn-confirm" onClick={handleStart} disabled={!isFree && !(minutes > 0)}>
+              {isAdding ? '✅ Agregar Tiempo' : '✅ Iniciar Sesión'}
             </button>
           </div>
         </div>

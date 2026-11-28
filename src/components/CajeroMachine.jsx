@@ -1,12 +1,31 @@
 import { useState, useEffect } from 'react'
 import TimeSessionSelector from './TimeSessionSelector'
-import { pauseMachine, resumeMachine } from '../services/storage'
+import { pauseMachine, resumeMachine, addMachineExtra, addMachineTime, getExtrasTotal, getPrepaidAmount, getHalfHourRate, formatRemaining, formatCurrency } from '../services/storage'
 import '../styles/CajeroMachine.css'
 
 export default function CajeroMachine({ machine, type, time, cost, onStart, onStop, onCharge, onUpdate }) {
   const [showTimeSelector, setShowTimeSelector] = useState(false)
+  const [showAddTime, setShowAddTime] = useState(false)
   const [timeExpired, setTimeExpired] = useState(false)
   const [hasPlayedSound, setHasPlayedSound] = useState(false)
+  const [showExtraForm, setShowExtraForm] = useState(false)
+  const [extraAmount, setExtraAmount] = useState('')
+  const [extraConcept, setExtraConcept] = useState('')
+
+  const extras = machine.extras || []
+  const extrasTotal = getExtrasTotal(machine)
+  const prepaid = getPrepaidAmount(machine, type)
+
+  const handleAddExtra = (e) => {
+    e.preventDefault()
+    const amount = Math.round(parseFloat(extraAmount) || 0)
+    if (amount <= 0) return
+    addMachineExtra(machine.id, amount, extraConcept.trim())
+    setExtraAmount('')
+    setExtraConcept('')
+    setShowExtraForm(false)
+    onUpdate && onUpdate()
+  }
 
   useEffect(() => {
     // Limpiar alerta cuando la máquina se detiene
@@ -72,6 +91,12 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
       </div>
 
       <div className="machine-info">
+        {machine.active && machine.clientName && (
+          <div className="info-row machine-client">
+            <span className="label">👤 Cliente:</span>
+            <span className="value">{machine.clientName}{machine.freeMinutes > 0 ? ' 🎁' : ''}</span>
+          </div>
+        )}
         <div className="info-row">
           <span className="label">⏱️ Tiempo:</span>
           <span className="value">
@@ -83,7 +108,16 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
           <div className="info-row" style={{ color: '#60a5fa', fontWeight: 'bold' }}>
             <span className="label">📋 Pidió:</span>
             <span className="value">
-              {Math.floor(machine.requestedMinutes / 60)}h {(machine.requestedMinutes % 60)}m
+              {Math.floor(machine.requestedMinutes / 60)}h {(machine.requestedMinutes % 60)}m ({formatCurrency(prepaid)})
+            </span>
+          </div>
+        )}
+
+        {machine.active && machine.requestedMinutes && (
+          <div className="info-row" style={{ color: timeExpired ? '#ef4444' : '#34d399', fontWeight: 'bold' }}>
+            <span className="label">⏳ Restante:</span>
+            <span className="value">
+              {formatRemaining(machine.requestedMinutes - (time.hours * 60 + time.minutes))}
             </span>
           </div>
         )}
@@ -96,13 +130,47 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
 
         <div className="info-row">
           <span className="label">Tarifa:</span>
-          <span className="value">{type?.hourlyRate ? '$' + type.hourlyRate : '$0'}/h</span>
+          <span className="value">${type?.hourlyRate || 0}/h · ${getHalfHourRate(type)}/½h</span>
         </div>
+        {extras.map((extra, i) => (
+          <div key={i} className="info-row extra">
+            <span className="label">➕ {extra.concept || 'Extra'}</span>
+            <span className="value">{formatCurrency(extra.amount)}</span>
+          </div>
+        ))}
         <div className="info-row total">
           <span className="label">Total:</span>
-          <span className="value">${cost.toFixed(2)}</span>
+          <span className="value">{formatCurrency(cost + extrasTotal)}</span>
         </div>
       </div>
+
+      {showExtraForm && (
+        <form className="extra-form" onSubmit={handleAddExtra}>
+          <input
+            type="number"
+            step="1"
+            min="1"
+            value={extraAmount}
+            onChange={(e) => setExtraAmount(e.target.value)}
+            placeholder="$ Monto"
+            autoFocus
+          />
+          <input
+            type="text"
+            value={extraConcept}
+            onChange={(e) => setExtraConcept(e.target.value)}
+            placeholder="Concepto (ej: refresco)"
+          />
+          <div className="extra-form-actions">
+            <button type="button" className="btn-extra-cancel" onClick={() => setShowExtraForm(false)}>
+              Cancelar
+            </button>
+            <button type="submit" className="btn-extra-save">
+              Agregar
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="machine-actions">
         {!machine.active ? (
@@ -131,6 +199,16 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
             </button>
           </>
         )}
+        {machine.active && machine.requestedMinutes && (
+          <button className="btn-extra" onClick={() => setShowAddTime(true)}>
+            ⏱ +Tiempo
+          </button>
+        )}
+        {machine.active && (
+          <button className="btn-extra" onClick={() => setShowExtraForm(!showExtraForm)}>
+            ➕ Extra
+          </button>
+        )}
         {machine.active && (
           <button className="btn-charge" onClick={onCharge}>
             💰 Cobrar
@@ -142,11 +220,25 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
         <TimeSessionSelector
           machine={machine}
           machineType={type}
-          onStart={(minutes) => {
-            onStart(minutes)
+          onStart={(minutes, amount, client) => {
+            onStart(minutes, amount, client)
             setShowTimeSelector(false)
           }}
           onClose={() => setShowTimeSelector(false)}
+        />
+      )}
+
+      {showAddTime && (
+        <TimeSessionSelector
+          machine={machine}
+          machineType={type}
+          mode="add"
+          onStart={(minutes, amount) => {
+            addMachineTime(machine.id, amount, type)
+            setShowAddTime(false)
+            onUpdate && onUpdate()
+          }}
+          onClose={() => setShowAddTime(false)}
         />
       )}
     </div>

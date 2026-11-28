@@ -64,18 +64,34 @@ export function initializeData() {
 }
 
 export function getMachines() {
-  return JSON.parse(localStorage.getItem('machines') || '[]')
+  return sortMachines(JSON.parse(localStorage.getItem('machines') || '[]'))
 }
 
+// Orden elegido por el usuario; las máquinas sin orden quedan al final en su posición original
+export function sortMachines(machines) {
+  return [...machines].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
+}
+
+export function reorderMachines(orderedIds) {
+  const machines = getMachines()
+  orderedIds.forEach((id, index) => {
+    const machine = machines.find(m => m.id === id)
+    if (machine && machine.order !== index) {
+      machine.order = index
+      // Solo se sube el campo "order" para no pisar otros datos de la máquina
+      import('./firebase.js').then(fb => {
+        fb.updateDocument('machines', String(id), { order: index })
+      }).catch(() => {})
+    }
+  })
+  saveMachines(machines)
+}
+
+// Solo guarda localmente. Cada función sube a Firebase únicamente la máquina que cambió:
+// subir la lista completa hacía que una PC con datos viejos sobrescribiera los de las demás
 export function saveMachines(machines) {
   localStorage.setItem('machines', JSON.stringify(machines))
-  // Sincronizar cambios a Firebase
-  import('./firebase.js').then(fb => {
-    // Actualizar máquinas existentes
-    machines.forEach(machine => {
-      fb.updateDocument('machines', String(machine.id), machine).catch(() => {})
-    })
-  }).catch(() => {})
+}
 
 export function getMachineTypes() {
   return JSON.parse(localStorage.getItem('machineTypes') || '[]')
@@ -91,16 +107,24 @@ export function saveMachineTypes(types) {
   })
 }
 
-export function startMachine(machineId, requestedMinutes = null) {
+// client: { clientId, clientName, freeMinutes, freeSource } si la sesión es de un cliente registrado.
+// freeSource dice de dónde salió el tiempo regalado: 'horas' (cada 10 horas) o 'ruleta'
+export function startMachine(machineId, requestedMinutes = null, prepaidAmount = null, client = {}) {
   const machines = getMachines()
   const machine = machines.find(m => m.id === machineId)
   if (machine) {
     machine.active = true
     machine.startTime = new Date().toISOString()
     machine.requestedMinutes = requestedMinutes
+    machine.prepaidAmount = prepaidAmount
     machine.timeExpired = false
     machine.paused = false
     machine.pausedTime = 0
+    machine.extras = []
+    machine.clientId = client.clientId || null
+    machine.clientName = client.clientName || null
+    machine.freeMinutes = client.freeMinutes || 0
+    machine.freeSource = client.freeSource || null
     saveMachines(machines)
     syncMachineToFirebase(machine)
   }
@@ -139,6 +163,11 @@ export function stopMachine(machineId) {
   if (machine) {
     machine.active = false
     machine.startTime = null
+    machine.extras = []
+    machine.clientId = null
+    machine.clientName = null
+    machine.freeMinutes = 0
+    machine.freeSource = null
     saveMachines(machines)
     syncMachineToFirebase(machine)
   }
@@ -152,9 +181,80 @@ export function calculateTime(startTime) {
   return Math.floor((now - start) / 1000 / 60)
 }
 
-export function calculateCost(minutes, hourlyRate) {
-  const hours = minutes / 60
-  return parseFloat((hours * hourlyRate).toFixed(2))
+export function formatRemaining(minutes) {
+  if (minutes <= 0) return '¡Vencido!'
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}h ${String(minutes % 60).padStart(2, '0')}m`
+}
+
+// Precio de media hora configurable; si no se definió, es la mitad de la hora
+export function getHalfHourRate(type) {
+  const hourly = type?.hourlyRate || 0
+  return type?.halfHourRate ?? Math.round(hourly / 2)
+}
+
+// Pesos enteros, sin centavos. Las horas completas van a precio de hora y el resto
+// sube proporcional: hasta 30 min hacia el precio de media hora, de 30 a 60 hacia el de hora
+export function calculateCost(minutes, type) {
+  const hourly = type?.hourlyRate || 0
+  const half = Math.min(getHalfHourRate(type), hourly)
+  const fullHours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  const restCost = rest <= 30
+    ? (rest / 30) * half
+    : half + ((rest - 30) / 30) * (hourly - half)
+  return Math.round(fullHours * hourly + restCost)
+}
+
+// Inverso de calculateCost: cuántos minutos alcanzan con cierto dinero
+export function minutesForAmount(amount, type) {
+  const hourly = type?.hourlyRate || 0
+  if (amount <= 0 || hourly <= 0) return 0
+  const half = Math.min(getHalfHourRate(type), hourly)
+  const fullHours = Math.floor(amount / hourly)
+  const rest = amount - fullHours * hourly
+  let restMinutes
+  if (rest <= half) {
+    restMinutes = half > 0 ? (rest / half) * 30 : 30
+  } else {
+    restMinutes = 30 + ((rest - half) / (hourly - half)) * 30
+  }
+  return fullHours * 60 + Math.floor(restMinutes)
+}
+
+// Lo que el cliente pidió (dinero). Sesiones viejas solo guardaban los minutos
+export function getPrepaidAmount(machine, type) {
+  if (!machine.requestedMinutes) return null
+  return machine.prepaidAmount ?? calculateCost(machine.requestedMinutes, type)
+}
+
+// Agregar más tiempo a una sesión con tiempo pedido: se suman minutos y dinero
+export function addMachineTime(machineId, amount, type) {
+  const machines = getMachines()
+  const machine = machines.find(m => m.id === machineId)
+  if (machine && machine.active && machine.requestedMinutes) {
+    const prepaid = getPrepaidAmount(machine, type)
+    machine.requestedMinutes += minutesForAmount(amount, type)
+    machine.prepaidAmount = prepaid + Math.round(amount)
+    saveMachines(machines)
+    syncMachineToFirebase(machine)
+  }
+  return machine
+}
+
+// Cargos extra agregados mientras corre el tiempo (refrescos, impresiones...)
+export function addMachineExtra(machineId, amount, concept) {
+  const machines = getMachines()
+  const machine = machines.find(m => m.id === machineId)
+  if (machine) {
+    machine.extras = [...(machine.extras || []), { amount: Math.round(amount), concept }]
+    saveMachines(machines)
+    syncMachineToFirebase(machine)
+  }
+  return machine
+}
+
+export function getExtrasTotal(machine) {
+  return (machine.extras || []).reduce((sum, e) => sum + e.amount, 0)
 }
 
 export function addTransaction(transaction) {
@@ -167,14 +267,27 @@ export function addTransaction(transaction) {
   transactions.push(newTransaction)
   localStorage.setItem('transactions', JSON.stringify(transactions))
 
-  // Sincronizar a Firebase
-  import('./firebase.js').then(fb => {
-    fb.addDocument('transactions', newTransaction).catch(err =>
-      console.warn('⚠️ Error guardando transacción en Firebase:', err)
-    )
-  })
+  uploadTransaction(newTransaction)
 
   return newTransaction
+}
+
+// Usa el id de la transacción como id del documento: reintentar no crea duplicados
+function uploadTransaction(transaction) {
+  import('./firebase.js').then(fb => {
+    fb.updateDocument('transactions', String(transaction.id), transaction)
+  }).catch(err => {
+    console.warn('⚠️ Error guardando transacción en Firebase:', err)
+  })
+}
+
+// Combina las transacciones del servidor con las locales que aún no se subieron
+// (cobros hechos sin internet) y reintenta subir esas pendientes
+export function mergeTransactions(serverTransactions) {
+  const serverIds = new Set(serverTransactions.map(t => String(t.id)))
+  const pending = getTransactions().filter(t => !serverIds.has(String(t.id)))
+  pending.forEach(uploadTransaction)
+  return [...serverTransactions, ...pending]
 }
 
 export function getTransactions() {
@@ -191,10 +304,12 @@ export function getTransactionsByDate(date) {
 
 export function addMachine(machine) {
   const machines = getMachines()
-  const nextId = Math.max(...machines.map(m => m.id), 0) + 1
-  const newMachine = { ...machine, id: nextId, active: false, startTime: null }
+  // Id único (no "último + 1"): dos PCs agregando a la vez ya no se pisan la misma máquina
+  const order = Math.max(...machines.map(m => m.order ?? -1), machines.length - 1) + 1
+  const newMachine = { ...machine, id: String(Date.now()), order, active: false, startTime: null }
   machines.push(newMachine)
   saveMachines(machines)
+  syncMachineToFirebase(newMachine)
   return newMachine
 }
 
@@ -204,6 +319,7 @@ export function updateMachine(machineId, updates) {
   if (machine) {
     Object.assign(machine, updates)
     saveMachines(machines)
+    syncMachineToFirebase(machine)
   }
   return machine
 }
@@ -235,8 +351,8 @@ export function formatCurrency(amount) {
   return new Intl.NumberFormat('es-MX', {
     style: 'currency',
     currency: 'MXN',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
   }).format(amount)
 }
 
@@ -304,9 +420,18 @@ export function updateUser(userId, updates) {
   return user
 }
 
-export function clearTransactions() {
-  localStorage.setItem('transactions', JSON.stringify([]))
-  console.log('✅ Transacciones eliminadas')
+// Corte de caja: el resumen solo cuenta lo cobrado después de esta hora.
+// Las transacciones no se borran, siguen en los reportes del admin
+export function getCashResetAt() {
+  return localStorage.getItem('cashResetAt')
+}
+
+export function resetCash() {
+  const resetAt = new Date().toISOString()
+  localStorage.setItem('cashResetAt', resetAt)
+  import('./firebase.js').then(fb => {
+    fb.updateDocument('settings', 'cash', { resetAt })
+  }).catch(() => {})
 }
 
 export function syncMachineToFirebase(machine) {
@@ -317,4 +442,183 @@ export function syncMachineToFirebase(machine) {
   }).catch(err => {
     console.warn('⚠️ Firebase no disponible:', err.message)
   })
+}
+
+// ===== Clientes registrados y premios por horas acumuladas =====
+// Cada REWARD_EVERY_HOURS horas pagadas, el cliente gana una hora gratis
+export const REWARD_EVERY_HOURS = 10
+export const REWARD_MINUTES = 60
+
+export function getClients() {
+  return JSON.parse(localStorage.getItem('clients') || '[]')
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+}
+
+function saveClients(clients) {
+  localStorage.setItem('clients', JSON.stringify(clients))
+}
+
+function syncClientToFirebase(client) {
+  import('./firebase.js').then(fb => {
+    fb.updateDocument('clients', String(client.id), client)
+  }).catch(() => {})
+}
+
+export function addClient({ name, phone }) {
+  const clients = getClients()
+  const newClient = {
+    id: String(Date.now()),
+    name: name.trim(),
+    phone: (phone || '').trim(),
+    totalMinutes: 0,
+    rewardsUsed: 0,
+    createdAt: new Date().toISOString()
+  }
+  clients.push(newClient)
+  saveClients(clients)
+  syncClientToFirebase(newClient)
+  return newClient
+}
+
+export function updateClient(clientId, updates) {
+  const clients = getClients()
+  const client = clients.find(c => c.id === clientId)
+  if (client) {
+    Object.assign(client, updates)
+    saveClients(clients)
+    import('./firebase.js').then(fb => {
+      fb.updateDocument('clients', String(clientId), updates)
+    }).catch(() => {})
+  }
+  return client
+}
+
+export function deleteClient(clientId) {
+  saveClients(getClients().filter(c => c.id !== clientId))
+  import('./firebase.js').then(fb => {
+    fb.deleteDocument('clients', String(clientId))
+  }).catch(() => {})
+}
+
+// Horas ganadas = cada 10 horas acumuladas; disponibles = ganadas - ya usadas
+export function getClientRewards(client) {
+  const earned = Math.floor((client?.totalMinutes || 0) / (REWARD_EVERY_HOURS * 60))
+  const used = client?.rewardsUsed || 0
+  const intoCurrent = (client?.totalMinutes || 0) % (REWARD_EVERY_HOURS * 60)
+  return {
+    earned,
+    used,
+    available: Math.max(0, earned - used),
+    minutesToNext: REWARD_EVERY_HOURS * 60 - intoCurrent,
+    progress: intoCurrent / (REWARD_EVERY_HOURS * 60)
+  }
+}
+
+// Se usa increment en Firebase para que dos PCs cobrando a la vez no se pisen las horas
+function incrementClientField(clientId, field, amount) {
+  const clients = getClients()
+  const client = clients.find(c => c.id === clientId)
+  if (!client) return null
+  client[field] = (client[field] || 0) + amount
+  saveClients(clients)
+  import('./firebase.js').then(fb => {
+    fb.incrementField('clients', String(clientId), field, amount)
+  }).catch(() => {})
+  return client
+}
+
+// Suma minutos pagados; regresa cuántas horas gratis nuevas ganó con este cobro
+export function addClientMinutes(clientId, minutes) {
+  const before = getClientRewards(getClients().find(c => c.id === clientId)).earned
+  const client = minutes > 0 ? incrementClientField(clientId, 'totalMinutes', Math.round(minutes)) : null
+  if (!client) return 0
+  return getClientRewards(client).earned - before
+}
+
+export function redeemClientReward(clientId) {
+  return incrementClientField(clientId, 'rewardsUsed', 1)
+}
+
+// Minutos gratis ganados en la ruleta: se guardan como saldo del cliente
+export function addClientBonusMinutes(clientId, minutes) {
+  return incrementClientField(clientId, 'bonusMinutes', Math.round(minutes))
+}
+
+export function redeemClientBonus(clientId, minutes) {
+  return incrementClientField(clientId, 'bonusMinutes', -Math.round(minutes))
+}
+
+export function getClientBonusMinutes(client) {
+  return Math.max(0, client?.bonusMinutes || 0)
+}
+
+export const FREE_SOURCE_LABELS = { horas: `${REWARD_EVERY_HOURS} horas`, ruleta: 'ruleta' }
+
+// ===== Ruleta de premios =====
+// El dueño define los premios; "chance" es el peso relativo (2 = el doble de probable que 1)
+const ROULETTE_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
+
+export function getRoulettePrizes() {
+  return JSON.parse(localStorage.getItem('roulettePrizes') || '[]')
+}
+
+export function saveRoulettePrizes(prizes) {
+  localStorage.setItem('roulettePrizes', JSON.stringify(prizes))
+  import('./firebase.js').then(fb => {
+    fb.updateDocument('settings', 'roulette', { prizes })
+  }).catch(() => {})
+}
+
+// minutes > 0 hace que el premio sea tiempo gratis que se carga al cliente
+export function addRoulettePrize({ name, chance, minutes }) {
+  const prizes = getRoulettePrizes()
+  prizes.push({
+    id: String(Date.now()),
+    name: name.trim(),
+    chance: Math.max(1, Math.round(chance) || 1),
+    minutes: Math.max(0, Math.round(minutes) || 0),
+    color: ROULETTE_COLORS[prizes.length % ROULETTE_COLORS.length]
+  })
+  saveRoulettePrizes(prizes)
+}
+
+export function updateRoulettePrize(prizeId, updates) {
+  saveRoulettePrizes(getRoulettePrizes().map(p => (p.id === prizeId ? { ...p, ...updates } : p)))
+}
+
+export function deleteRoulettePrize(prizeId) {
+  saveRoulettePrizes(getRoulettePrizes().filter(p => p.id !== prizeId))
+}
+
+// Elige un premio al azar respetando la probabilidad de cada uno
+export function pickRoulettePrize(prizes) {
+  const total = prizes.reduce((sum, p) => sum + (p.chance || 1), 0)
+  let roll = Math.random() * total
+  for (const prize of prizes) {
+    roll -= prize.chance || 1
+    if (roll < 0) return prize
+  }
+  return prizes[prizes.length - 1]
+}
+
+export function getRouletteSpins() {
+  return JSON.parse(localStorage.getItem('rouletteSpins') || '[]')
+    .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))
+}
+
+export function addRouletteSpin({ prizeName, minutes, applied, clientId, clientName }) {
+  const spin = {
+    id: String(Date.now()),
+    prizeName,
+    minutes: minutes || 0,
+    applied: !!applied,
+    clientId: clientId || null,
+    clientName: clientName || null,
+    timestamp: new Date().toISOString()
+  }
+  localStorage.setItem('rouletteSpins', JSON.stringify([...getRouletteSpins(), spin]))
+  import('./firebase.js').then(fb => {
+    fb.updateDocument('rouletteSpins', spin.id, spin)
+  }).catch(() => {})
+  return spin
 }

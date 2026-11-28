@@ -15,6 +15,7 @@ export default function TransactionHistory({ transactions }) {
   const totalCash = filteredTransactions.reduce((sum, t) => sum + t.cashReceived, 0)
   const totalRevenue = filteredTransactions.reduce((sum, t) => sum + t.totalCost, 0)
   const totalChange = filteredTransactions.reduce((sum, t) => sum + t.change, 0)
+  const totalPrizes = filteredTransactions.reduce((sum, t) => sum + (t.freeValue || 0), 0)
 
   return (
     <div className="transaction-history">
@@ -45,6 +46,12 @@ export default function TransactionHistory({ transactions }) {
             <span>Vuelto Entregado:</span>
             <strong>{formatCurrency(totalChange)}</strong>
           </div>
+          {totalPrizes > 0 && (
+            <div className="summary-item">
+              <span>Premios (dinero no recibido):</span>
+              <strong>{formatCurrency(totalPrizes)}</strong>
+            </div>
+          )}
         </div>
       </div>
 
@@ -56,16 +63,19 @@ export default function TransactionHistory({ transactions }) {
               <th>Máquina</th>
               <th>Tipo</th>
               <th>Tiempo</th>
+              <th>Extra</th>
+              <th>Premio</th>
               <th>Total</th>
               <th>Pagado</th>
               <th>Vuelto</th>
+              <th>Comentario</th>
               <th>Acción</th>
             </tr>
           </thead>
           <tbody>
             {filteredTransactions.length === 0 ? (
               <tr>
-                <td colSpan="8" className="no-data">
+                <td colSpan="11" className="no-data">
                   No hay transacciones para esta fecha
                 </td>
               </tr>
@@ -82,9 +92,21 @@ export default function TransactionHistory({ transactions }) {
                     <td>
                       {hours.toString().padStart(2, '0')}h {minutes.toString().padStart(2, '0')}m
                     </td>
+                    <td className="amount" title={t.extraConcept || ''}>
+                      {t.extraCharge > 0 ? formatCurrency(t.extraCharge) : '—'}
+                    </td>
+                    <td className="amount prize-cell" title={t.clientName ? `Cliente: ${t.clientName}` : ''}>
+                      {t.freeValue > 0 ? (
+                        <>
+                          {formatCurrency(t.freeValue)}
+                          <span className="not-received">(dinero no recibido)</span>
+                        </>
+                      ) : '—'}
+                    </td>
                     <td className="amount">{formatCurrency(t.totalCost)}</td>
                     <td className="amount">{formatCurrency(t.cashReceived)}</td>
                     <td className="amount">{formatCurrency(t.change)}</td>
+                    <td className="comment">{t.comment || '—'}</td>
                     <td>
                       <button
                         className="btn-view-ticket"

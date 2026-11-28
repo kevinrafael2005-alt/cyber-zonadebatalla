@@ -1,4 +1,5 @@
 import { getAllDocuments, addDocument, updateDocument, deleteDocument } from './firebase'
+import { mergeTransactions } from './storage'
 
 // Sistema de sincronización: localStorage + Firebase
 // Los datos se guardan en localStorage (rápido) y se sincronizan con Firebase en background
@@ -25,9 +26,29 @@ export const SyncManager = {
         localStorage.setItem('users', JSON.stringify(users))
       }
 
+      const clients = await getAllDocuments('clients')
+      if (clients) {
+        localStorage.setItem('clients', JSON.stringify(clients))
+      }
+
+      const settings = await getAllDocuments('settings')
+      const cash = settings?.find(s => s.id === 'cash')
+      if (cash?.resetAt) {
+        localStorage.setItem('cashResetAt', cash.resetAt)
+      }
+      const roulette = settings?.find(s => s.id === 'roulette')
+      if (roulette?.prizes) {
+        localStorage.setItem('roulettePrizes', JSON.stringify(roulette.prizes))
+      }
+
+      const spins = await getAllDocuments('rouletteSpins')
+      if (spins) {
+        localStorage.setItem('rouletteSpins', JSON.stringify(spins))
+      }
+
       const transactions = await getAllDocuments('transactions')
-      if (transactions && transactions.length > 0) {
-        localStorage.setItem('transactions', JSON.stringify(transactions))
+      if (transactions) {
+        localStorage.setItem('transactions', JSON.stringify(mergeTransactions(transactions)))
       }
 
       console.log('✅ Datos sincronizados desde Firebase')

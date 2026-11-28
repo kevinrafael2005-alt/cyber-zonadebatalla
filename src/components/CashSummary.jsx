@@ -1,34 +1,24 @@
-import { useEffect, useState } from 'react'
-import { getTransactions, formatCurrency, clearTransactions } from '../services/storage'
+import { useState } from 'react'
+import { getTransactions, formatCurrency, getCashResetAt, resetCash } from '../services/storage'
 import '../styles/CashSummary.css'
 
 export default function CashSummary() {
-  const [todayTransactions, setTodayTransactions] = useState([])
   const [showModal, setShowModal] = useState(false)
+  const [, setResetCount] = useState(0)
 
-  useEffect(() => {
-    loadTodayTransactions()
-  }, [])
+  // Se calcula en cada render (el panel del cajero re-renderiza cada segundo),
+  // así el contador refleja cobros nuevos y cortes hechos desde otra PC
+  const today = new Date().toDateString()
+  const resetAt = getCashResetAt()
+  const todayTransactions = getTransactions().filter(t =>
+    new Date(t.timestamp).toDateString() === today &&
+    (!resetAt || new Date(t.timestamp) > new Date(resetAt))
+  )
 
-  useEffect(() => {
-    if (showModal) {
-      loadTodayTransactions()
-    }
-  }, [showModal])
-
-  const loadTodayTransactions = () => {
-    const allTransactions = getTransactions()
-    const today = new Date().toDateString()
-    const filtered = allTransactions.filter(t =>
-      new Date(t.timestamp).toDateString() === today
-    )
-    setTodayTransactions(filtered)
-  }
-
-  const handleClearTransactions = () => {
-    if (window.confirm('⚠️ ¿Estás seguro de que quieres eliminar TODAS las transacciones? Esta acción no se puede deshacer.')) {
-      clearTransactions()
-      loadTodayTransactions()
+  const handleResetCash = () => {
+    if (window.confirm('¿Reiniciar la caja? El resumen empezará desde cero. Las ventas siguen guardadas en Reportes.')) {
+      resetCash()
+      setResetCount(c => c + 1)
     }
   }
 
@@ -52,6 +42,9 @@ export default function CashSummary() {
             </div>
 
             <div className="modal-body">
+              {resetAt && new Date(resetAt).toDateString() === today && (
+                <p className="cash-reset-info">Desde el corte de las {new Date(resetAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p>
+              )}
               <div className="cash-stats">
                 <div className="stat">
                   <label>Transacciones:</label>
@@ -94,7 +87,7 @@ export default function CashSummary() {
                 <button className="btn-close" onClick={() => setShowModal(false)}>
                   Cerrar
                 </button>
-                <button className="btn-clear" onClick={handleClearTransactions}>
+                <button className="btn-clear" onClick={handleResetCash}>
                   🗑️ Reiniciar Caja
                 </button>
               </div>

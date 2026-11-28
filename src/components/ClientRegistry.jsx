@@ -1,0 +1,169 @@
+import { useState, useEffect } from 'react'
+import { getClients, addClient, updateClient, deleteClient, getClientRewards, getClientBonusMinutes, REWARD_EVERY_HOURS } from '../services/storage'
+import '../styles/ClientRegistry.css'
+
+const formatHours = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+
+const EMPTY_FORM = { name: '', phone: '' }
+
+export default function ClientRegistry({ refreshKey }) {
+  const [clients, setClients] = useState([])
+  const [form, setForm] = useState(EMPTY_FORM)
+  const [editingId, setEditingId] = useState(null)
+  const [search, setSearch] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    setClients(getClients())
+  }, [refreshKey])
+
+  const loadClients = () => setClients(getClients())
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    setError('')
+    const name = form.name.trim()
+    if (!name) {
+      setError('El nombre es requerido')
+      return
+    }
+    const duplicate = clients.some(c =>
+      c.id !== editingId && c.name.trim().toLowerCase() === name.toLowerCase()
+    )
+    if (duplicate) {
+      setError('Ya hay un cliente con ese nombre')
+      return
+    }
+
+    if (editingId) {
+      updateClient(editingId, { name, phone: form.phone.trim() })
+    } else {
+      addClient(form)
+    }
+    handleCancel()
+    loadClients()
+  }
+
+  const handleEdit = (client) => {
+    setEditingId(client.id)
+    setForm({ name: client.name, phone: client.phone || '' })
+    setError('')
+  }
+
+  const handleCancel = () => {
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+    setError('')
+  }
+
+  const handleDelete = (client) => {
+    if (confirm(`¿Eliminar a ${client.name}? Se perderán sus horas acumuladas.`)) {
+      deleteClient(client.id)
+      if (editingId === client.id) handleCancel()
+      loadClients()
+    }
+  }
+
+  const term = search.trim().toLowerCase()
+  const filtered = term
+    ? clients.filter(c => c.name.toLowerCase().includes(term) || (c.phone || '').includes(term))
+    : clients
+
+  return (
+    <div className="client-registry">
+      <div className="section-header">
+        <h2>🧾 Registros Clientes</h2>
+      </div>
+      <p className="reorder-hint">
+        Cada {REWARD_EVERY_HOURS} horas pagadas, el cliente gana 1 hora gratis 🎁. Se usa al iniciar el tiempo en una máquina.
+      </p>
+
+      <form className="client-form" onSubmit={handleSubmit}>
+        <h3>{editingId ? '✏️ Editar Cliente' : '➕ Registrar Cliente'}</h3>
+        <div className="client-form-row">
+          <input
+            type="text"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="Nombre o apodo del cliente"
+          />
+          <input
+            type="tel"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            placeholder="Teléfono (opcional)"
+          />
+          {editingId && (
+            <button type="button" className="btn-cancel" onClick={handleCancel}>
+              Cancelar
+            </button>
+          )}
+          <button type="submit" className="btn-success">
+            {editingId ? 'Guardar' : 'Registrar'}
+          </button>
+        </div>
+        {error && <div className="error-message">⚠️ {error}</div>}
+      </form>
+
+      <input
+        type="search"
+        className="client-search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={`🔍 Buscar entre ${clients.length} clientes...`}
+      />
+
+      <div className="clients-grid">
+        {filtered.map(client => {
+          const rewards = getClientRewards(client)
+          const bonus = getClientBonusMinutes(client)
+          return (
+            <div key={client.id} className={`client-card ${rewards.available > 0 || bonus > 0 ? 'has-reward' : ''}`}>
+              <div className="client-card-header">
+                <div>
+                  <h3>{client.name}</h3>
+                  {client.phone && <p className="client-phone">📞 {client.phone}</p>}
+                </div>
+                {rewards.available > 0 && (
+                  <span className="reward-badge">🎁 {rewards.available} h gratis</span>
+                )}
+                {bonus > 0 && (
+                  <span className="reward-badge bonus-badge">🎡 {formatHours(bonus)}</span>
+                )}
+              </div>
+
+              <div className="client-stats">
+                <div>
+                  <span className="client-stat-label">Horas acumuladas</span>
+                  <span className="client-stat-value">{formatHours(client.totalMinutes || 0)}</span>
+                </div>
+                <div>
+                  <span className="client-stat-label">Premios usados</span>
+                  <span className="client-stat-value">{rewards.used} / {rewards.earned}</span>
+                </div>
+              </div>
+
+              <div className="reward-progress">
+                <div className="reward-progress-bar" style={{ width: `${rewards.progress * 100}%` }} />
+              </div>
+              <p className="reward-progress-text">
+                Faltan {formatHours(rewards.minutesToNext)} para la siguiente hora gratis
+              </p>
+
+              <div className="client-actions">
+                <button className="btn-edit" onClick={() => handleEdit(client)}>✏️ Editar</button>
+                <button className="btn-danger" onClick={() => handleDelete(client)}>🗑️ Eliminar</button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {filtered.length === 0 && (
+        <div className="empty-state">
+          <p>{clients.length === 0 ? 'Aún no hay clientes registrados' : 'Ningún cliente coincide con la búsqueda'}</p>
+        </div>
+      )}
+    </div>
+  )
+}

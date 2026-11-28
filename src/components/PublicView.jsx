@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { subscribeToActiveMachines } from '../services/firebaseSync'
-import { getMachineTypes, calculateTime, calculateCost } from '../services/storage'
+import { getMachineTypes, calculateTime, calculateCost, formatRemaining, getExtrasTotal, formatCurrency } from '../services/storage'
 import '../styles/PublicView.css'
 
 export default function PublicView() {
@@ -63,7 +63,7 @@ export default function PublicView() {
             const timeMinutes = calculateTime(machine.startTime)
             const hours = Math.floor(timeMinutes / 60)
             const minutes = timeMinutes % 60
-            const cost = calculateCost(timeMinutes, type?.hourlyRate || 0)
+            const cost = calculateCost(timeMinutes, type) + getExtrasTotal(machine)
 
             return (
               <div key={machine.id} className="public-machine">
@@ -91,6 +91,13 @@ export default function PublicView() {
                     </div>
                   )}
 
+                  {machine.requestedMinutes && (
+                    <div className={`detail-row remaining ${timeMinutes >= machine.requestedMinutes ? 'expired' : ''}`}>
+                      <span className="label">⏳ Restante:</span>
+                      <span className="value">{formatRemaining(machine.requestedMinutes - timeMinutes)}</span>
+                    </div>
+                  )}
+
                   <div className="detail-row">
                     <span className="label">Tarifa:</span>
                     <span className="value">${type?.hourlyRate || 0}/h</span>
@@ -98,7 +105,7 @@ export default function PublicView() {
 
                   <div className="detail-row cost">
                     <span className="label">💰 Monto:</span>
-                    <span className="value">${cost.toFixed(2)}</span>
+                    <span className="value">{formatCurrency(cost)}</span>
                   </div>
                 </div>
 

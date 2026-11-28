@@ -158,6 +158,17 @@
   font-weight: 700;
 }
 
+.detail-row.remaining .label,
+.detail-row.remaining .value {
+  color: #34d399;
+  font-weight: 700;
+}
+
+.detail-row.remaining.expired .label,
+.detail-row.remaining.expired .value {
+  color: #ef4444;
+}
+
 .detail-row.cost {
   font-weight: 700;
   font-size: 1.1rem;

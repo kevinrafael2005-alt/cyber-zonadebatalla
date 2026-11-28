@@ -132,9 +132,16 @@
   }
 }
 
-.machine-actions {
-  display: flex;
+/* Botones en dos columnas para que quepan Pausa, Detener, Extra y Cobrar */
+.cajero-machine .machine-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+  margin-top: 0;
+}
+
+.cajero-machine .machine-actions > :only-child {
+  grid-column: 1 / -1;
 }
 
 .btn-start,
@@ -202,7 +209,85 @@
 }
 
 @media (max-width: 480px) {
-  .machine-actions {
-    flex-direction: column;
+  .cajero-machine .machine-actions {
+    grid-template-columns: 1fr;
   }
+}
+
+.info-row.extra {
+  font-size: 0.9rem;
+  color: #fbbf24;
+}
+
+.info-row.extra .value {
+  color: #fbbf24;
+}
+
+.btn-extra {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.9rem;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+}
+
+.btn-extra:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.4);
+}
+
+.extra-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #0f172a;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.extra-form input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background: #1e293b;
+  border: 2px solid #475569;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+.extra-form input:focus {
+  outline: none;
+  border-color: #0ea5e9;
+}
+
+.extra-form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-extra-cancel,
+.btn-extra-save {
+  flex: 1;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 0.5rem;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-extra-cancel {
+  background: #475569;
+}
+
+.btn-extra-save {
+  background: #0284c7;
 }

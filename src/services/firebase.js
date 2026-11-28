@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, setDoc } from 'firebase/firestore'
+import { getFirestore, collection, getDocsFromServer, addDoc, updateDoc, deleteDoc, doc, query, where, setDoc, increment } from 'firebase/firestore'
 
 const firebaseConfig = {
   apiKey: "AIzaSyD2LEe_LgCSDPEbYM_4QXm2ZnIYS1-yFsA",
@@ -17,7 +17,8 @@ export const db = getFirestore(app)
 // Funciones para Firestore
 export async function getAllDocuments(collectionName) {
   try {
-    const querySnapshot = await getDocs(collection(db, collectionName))
+    // Solo del servidor: sin conexión lanza error en vez de devolver una caché vacía
+    const querySnapshot = await getDocsFromServer(collection(db, collectionName))
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
   } catch (error) {
     console.error(`Error obteniendo ${collectionName}:`, error)
@@ -47,6 +48,17 @@ export async function updateDocument(collectionName, docId, data) {
   } catch (error) {
     console.warn(`Error actualizando ${collectionName}:`, error)
     return null
+  }
+}
+
+// Suma atómica en el servidor: no depende de que la copia local esté al día
+export async function incrementField(collectionName, docId, field, amount) {
+  try {
+    await setDoc(doc(db, collectionName, docId), { [field]: increment(amount) }, { merge: true })
+    return true
+  } catch (error) {
+    console.warn(`Error incrementando ${collectionName}.${field}:`, error)
+    return false
   }
 }
 

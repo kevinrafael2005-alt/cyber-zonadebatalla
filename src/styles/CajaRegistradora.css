@@ -99,6 +99,33 @@
   font-family: 'Courier New', monospace;
 }
 
+.caja-section .total-breakdown {
+  margin-top: 0.5rem;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.caja-section .extra-concept {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 400;
+  font-family: inherit;
+}
+
+.caja-section textarea {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: #0f172a;
+  border: 2px solid #475569;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  font-size: 0.95rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.caja-section textarea:focus,
 .caja-section input:focus {
   outline: none;
   border-color: #3b82f6;
@@ -223,4 +250,36 @@
   .total-section .total-display {
     font-size: 1.75rem;
   }
+}
+
+.caja-section .running-extra {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+  color: #fbbf24;
+}
+
+.charge-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.charge-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #475569;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.charge-option span {
+  flex: 1;
+}
+
+.charge-option.active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
 }
