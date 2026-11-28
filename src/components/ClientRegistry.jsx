@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getClients, addClient, updateClient, deleteClient, getClientRewards, getClientBonusMinutes, REWARD_EVERY_HOURS } from '../services/storage'
+import { getClients, addClient, updateClient, deleteClient, adjustClientMinutes, getClientRewards, getClientBonusMinutes, REWARD_EVERY_HOURS } from '../services/storage'
 import '../styles/ClientRegistry.css'
 
 const formatHours = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`
@@ -12,6 +12,8 @@ export default function ClientRegistry({ refreshKey }) {
   const [editingId, setEditingId] = useState(null)
   const [search, setSearch] = useState('')
   const [error, setError] = useState('')
+  const [adjustingId, setAdjustingId] = useState(null)
+  const [adjust, setAdjust] = useState({ hours: '', minutes: '' })
 
   useEffect(() => {
     setClients(getClients())
@@ -62,6 +64,26 @@ export default function ClientRegistry({ refreshKey }) {
       if (editingId === client.id) handleCancel()
       loadClients()
     }
+  }
+
+  const openAdjust = (client) => {
+    setAdjustingId(adjustingId === client.id ? null : client.id)
+    setAdjust({ hours: '', minutes: '' })
+  }
+
+  // sign = 1 para agregar, -1 para quitar
+  const handleAdjust = (client, sign) => {
+    const minutes = (parseInt(adjust.hours) || 0) * 60 + (parseInt(adjust.minutes) || 0)
+    if (minutes <= 0) return
+    const current = client.totalMinutes || 0
+    const applied = sign > 0 ? minutes : Math.min(minutes, current)
+    if (applied === 0) return
+    const action = sign > 0 ? 'Agregar' : 'Quitar'
+    if (!confirm(`¿${action} ${formatHours(applied)} a ${client.name}?
+Quedará con ${formatHours(current + sign * applied)} acumuladas.`)) return
+    adjustClientMinutes(client.id, sign * applied)
+    setAdjustingId(null)
+    loadClients()
   }
 
   const term = search.trim().toLowerCase()
@@ -150,7 +172,42 @@ export default function ClientRegistry({ refreshKey }) {
                 Faltan {formatHours(rewards.minutesToNext)} para la siguiente hora gratis
               </p>
 
+              {adjustingId === client.id && (
+                <div className="hours-adjust">
+                  <p className="hours-adjust-title">⏱️ Ajustar horas acumuladas</p>
+                  <div className="hours-adjust-inputs">
+                    <label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={adjust.hours}
+                        onChange={(e) => setAdjust({ ...adjust, hours: e.target.value })}
+                        placeholder="0"
+                        autoFocus
+                      />
+                      horas
+                    </label>
+                    <label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="59"
+                        value={adjust.minutes}
+                        onChange={(e) => setAdjust({ ...adjust, minutes: e.target.value })}
+                        placeholder="0"
+                      />
+                      min
+                    </label>
+                  </div>
+                  <div className="hours-adjust-buttons">
+                    <button className="btn-danger" onClick={() => handleAdjust(client, -1)}>➖ Quitar</button>
+                    <button className="btn-success" onClick={() => handleAdjust(client, 1)}>➕ Agregar</button>
+                  </div>
+                </div>
+              )}
+
               <div className="client-actions">
+                <button className="btn-edit" onClick={() => openAdjust(client)}>⏱️ Horas</button>
                 <button className="btn-edit" onClick={() => handleEdit(client)}>✏️ Editar</button>
                 <button className="btn-danger" onClick={() => handleDelete(client)}>🗑️ Eliminar</button>
               </div>

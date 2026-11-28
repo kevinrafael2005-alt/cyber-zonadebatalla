@@ -240,3 +240,97 @@
   display: block;
   font-size: 0.75rem;
 }
+
+/* Ajuste manual de horas */
+.hours-adjust {
+  background: #0f172a;
+  border: 2px solid #3b82f6;
+  border-radius: 0.6rem;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.hours-adjust-title {
+  color: #e2e8f0;
+  font-weight: 600;
+  margin: 0 0 0.6rem 0;
+}
+
+.hours-adjust-inputs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.hours-adjust-inputs label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.hours-adjust-inputs input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  background: #1e293b;
+  border: 2px solid #475569;
+  border-radius: 0.4rem;
+  color: #e2e8f0;
+  font-size: 1rem;
+}
+
+.hours-adjust-inputs input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.hours-adjust-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hours-adjust-buttons button {
+  flex: 1;
+}
+
+.client-required {
+  color: #fca5a5;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin: 0.5rem 0 0 0;
+}
+
+.client-quick-add {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.client-quick-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  background: #0f172a;
+  border: 2px solid #475569;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  font-size: 1rem;
+}
+
+.client-quick-add input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: #60a5fa;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem 0 0 0;
+  font-size: 0.95rem;
+}

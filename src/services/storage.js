@@ -535,6 +535,14 @@ export function addClientMinutes(clientId, minutes) {
   return getClientRewards(client).earned - before
 }
 
+// Ajuste manual de horas (por si se olvidó registrar una sesión). No baja de 0
+export function adjustClientMinutes(clientId, minutes) {
+  const client = getClients().find(c => c.id === clientId)
+  if (!client) return null
+  const delta = Math.max(-(client.totalMinutes || 0), Math.round(minutes))
+  return delta ? incrementClientField(clientId, 'totalMinutes', delta) : client
+}
+
 export function redeemClientReward(clientId) {
   return incrementClientField(clientId, 'rewardsUsed', 1)
 }

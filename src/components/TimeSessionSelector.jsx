@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { calculateCost, minutesForAmount, getHalfHourRate, formatCurrency, getClients, getClientRewards, getClientBonusMinutes, REWARD_MINUTES } from '../services/storage'
+import { calculateCost, minutesForAmount, getHalfHourRate, formatCurrency, getClients, addClient, getClientRewards, getClientBonusMinutes, REWARD_MINUTES } from '../services/storage'
 import '../styles/TimeSessionSelector.css'
 import '../styles/ClientRegistry.css'
 
@@ -23,8 +23,10 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
   const [selectedAmount, setSelectedAmount] = useState(hourly)
   const [customAmount, setCustomAmount] = useState('')
   const [useCustom, setUseCustom] = useState(false)
-  const [clients] = useState(() => (isAdding ? [] : getClients()))
+  const [clients, setClients] = useState(() => (isAdding ? [] : getClients()))
   const [clientId, setClientId] = useState('')
+  const [newClientName, setNewClientName] = useState(null)
+  const [newClientError, setNewClientError] = useState('')
 
   const amount = useCustom && customAmount ? Math.round(parseFloat(customAmount) || 0) : selectedAmount
   const isFree = amount === FREE
@@ -35,7 +37,26 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
   const bonusMinutes = getClientBonusMinutes(client)
   const clientInfo = client ? { clientId: client.id, clientName: client.name } : {}
 
+  // Para iniciar es obligatorio elegir un cliente, así nunca se pierden sus horas
+  const needsClient = !isAdding && !client
+
+  // Registro rápido para el cajero, que no tiene la pestaña de clientes
+  const handleQuickAdd = () => {
+    const name = (newClientName || '').trim()
+    if (!name) return
+    if (clients.some(c => c.name.trim().toLowerCase() === name.toLowerCase())) {
+      setNewClientError('Ya hay un cliente con ese nombre, búscalo en la lista')
+      return
+    }
+    const created = addClient({ name })
+    setClients(getClients())
+    setClientId(created.id)
+    setNewClientName(null)
+    setNewClientError('')
+  }
+
   const handleStart = () => {
+    if (needsClient) return
     if (isFree) {
       onStart(null, null, clientInfo)
     } else if (minutes > 0) {
@@ -74,7 +95,7 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
             <div className="client-picker">
               <h3>👤 Cliente</h3>
               <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
-                <option value="">Sin registrar</option>
+                <option value="">— Selecciona un cliente —</option>
                 {clients.map(c => {
                   const r = getClientRewards(c)
                   const bonus = getClientBonusMinutes(c)
@@ -85,6 +106,30 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
                   )
                 })}
               </select>
+              {newClientName === null ? (
+                <button type="button" className="btn-link" onClick={() => setNewClientName('')}>
+                  ➕ Registrar cliente nuevo
+                </button>
+              ) : (
+                <>
+                  <div className="client-quick-add">
+                    <input
+                      type="text"
+                      value={newClientName}
+                      onChange={(e) => { setNewClientName(e.target.value); setNewClientError('') }}
+                      onKeyDown={(e) => e.key === 'Enter' && handleQuickAdd()}
+                      placeholder="Nombre o apodo del cliente"
+                      autoFocus
+                    />
+                    <button type="button" className="btn-cancel" onClick={() => { setNewClientName(null); setNewClientError('') }}>✕</button>
+                    <button type="button" className="btn-success" onClick={handleQuickAdd} disabled={!newClientName.trim()}>Registrar</button>
+                  </div>
+                  {newClientError && <p className="client-required">⚠️ {newClientError}</p>}
+                </>
+              )}
+              {needsClient && (
+                <p className="client-required">⚠️ Selecciona un cliente para poder iniciar el tiempo</p>
+              )}
               {client && (
                 <p className="client-picker-info">
                   Lleva {Math.floor((client.totalMinutes || 0) / 60)}h {(client.totalMinutes || 0) % 60}m acumuladas
@@ -138,7 +183,6 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
                   setUseCustom(!!e.target.value)
                 }}
                 placeholder="Pesos (ej: 17, 25, 50)"
-                autoFocus
               />
               <span className="unit">pesos</span>
             </div>
@@ -182,7 +226,7 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
             <button className="btn-cancel" onClick={onClose}>
               Cancelar
             </button>
-            <button className="btn-confirm" onClick={handleStart} disabled={!isFree && !(minutes > 0)}>
+            <button className="btn-confirm" onClick={handleStart} disabled={needsClient || (!isFree && !(minutes > 0))}>
               {isAdding ? '✅ Agregar Tiempo' : '✅ Iniciar Sesión'}
             </button>
           </div>
