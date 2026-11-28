@@ -3,6 +3,7 @@ import {
   getRoulettePrizes, addRoulettePrize, updateRoulettePrize, deleteRoulettePrize,
   pickRoulettePrize, getRouletteSpins, addRouletteSpin, getClients, addClientBonusMinutes
 } from '../services/storage'
+import WinCelebration from './WinCelebration'
 import '../styles/Roulette.css'
 
 const SPIN_MS = 5000
@@ -27,7 +28,75 @@ function buildSlices(prizes) {
   })
 }
 
+// El texto va del centro hacia la orilla, a lo largo de su rebanada
+const LABEL_OUTER = 46 // donde termina el texto (radio de la rueda: 50)
+const LABEL_INNER = 9 // donde puede empezar, después del círculo del centro
+const CHAR_WIDTH = 0.62 // ancho aproximado de una letra respecto al tamaño de fuente
+const LINE_HEIGHT = 1.1
+const MAX_FONT = 6
+const MIN_FONT = 2.6
+const SHARED_FONT_FLOOR = 4 // un nombre muy largo no encoge a todos por debajo de esto
+
+// Formas de acomodar el nombre: en un renglón, o partido en dos por el espacio más parejo
+function lineOptions(name) {
+  const options = [[name]]
+  const words = name.split(' ')
+  if (words.length > 1) {
+    let best = null
+    for (let i = 1; i < words.length; i++) {
+      const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')]
+      const longest = Math.max(...lines.map(l => l.length))
+      if (!best || longest < best.longest) best = { lines, longest }
+    }
+    options.push(best.lines)
+  }
+  return options
+}
+
+// ¿Cabe el texto a ese tamaño? Lo largo no debe pasar del centro y lo ancho
+// debe caber en la rebanada donde empieza el texto, que es su parte más angosta
+function fits(lines, size, sliceDeg) {
+  const textLength = Math.max(...lines.map(l => l.length)) * CHAR_WIDTH * size
+  const start = LABEL_OUTER - textLength
+  if (start < LABEL_INNER) return false
+  const angle = Math.min(sliceDeg, 120) * Math.PI / 180
+  const width = 2 * start * Math.sin(angle / 2)
+  return lines.length * size * LINE_HEIGHT <= width * 0.85
+}
+
+// La letra más grande que cabe, probando de mayor a menor (prefiere un renglón si empatan)
+function bestFit(name, sliceDeg, maxSize = MAX_FONT) {
+  for (let size = maxSize; size >= MIN_FONT; size -= 0.1) {
+    const lines = lineOptions(name).find(option => fits(option, size, sliceDeg))
+    if (lines) return { lines, size }
+  }
+  return null
+}
+
+// Si nada cabe ni con la letra mínima, va en un renglón recortado con "…"
+function truncatedLabel(name, sliceDeg) {
+  let text = name
+  while (text.length > 1 && !fits([`${text}…`], MIN_FONT, sliceDeg)) {
+    text = text.slice(0, -1).trimEnd()
+  }
+  return { lines: [text === name ? name : `${text}…`], size: MIN_FONT }
+}
+
+// Todas las etiquetas usan el mismo tamaño (el de la que menos espacio tiene),
+// salvo las que ni así caben, que usan uno más chico
+function layoutLabels(slices) {
+  const best = slices.map(s => bestFit(s.prize.name, s.end - s.start))
+  const fitted = best.filter(Boolean).map(b => b.size)
+  const shared = fitted.length ? Math.max(Math.min(...fitted), SHARED_FONT_FLOOR) : MIN_FONT
+  return slices.map((s, i) => {
+    if (!best[i]) return truncatedLabel(s.prize.name, s.end - s.start)
+    if (best[i].size <= shared) return best[i]
+    return bestFit(s.prize.name, s.end - s.start, shared)
+  })
+}
+
 function Wheel({ slices, rotation, spinning }) {
+  const labels = layoutLabels(slices)
   return (
     <div className="wheel-wrap">
       <div className="wheel-pointer" aria-hidden="true">▼</div>
@@ -57,18 +126,25 @@ function Wheel({ slices, rotation, spinning }) {
             )
           })
         )}
-        {slices.map(({ prize, mid }) => (
-          <text
-            key={prize.id}
-            x="50"
-            y="14"
-            transform={`rotate(${mid} 50 50)`}
-            className="wheel-label"
-            textAnchor="middle"
-          >
-            {prize.name.length > 14 ? `${prize.name.slice(0, 13)}…` : prize.name}
-          </text>
-        ))}
+        {slices.map(({ prize, mid }, i) => {
+          const { lines, size } = labels[i]
+          // Los renglones se centran sobre la línea media de la rebanada
+          const firstY = 50 - ((lines.length - 1) * size * LINE_HEIGHT) / 2
+          return (
+            <text
+              key={prize.id}
+              transform={`rotate(${mid - 90} 50 50)`}
+              className="wheel-label"
+              textAnchor="end"
+              dominantBaseline="central"
+              style={{ fontSize: `${size}px`, strokeWidth: `${size * 0.14}px` }}
+            >
+              {lines.map((line, j) => (
+                <tspan key={j} x={50 + LABEL_OUTER} y={firstY + j * size * LINE_HEIGHT}>{line}</tspan>
+              ))}
+            </text>
+          )
+        })}
         <circle cx="50" cy="50" r="6" fill="#0f172a" stroke="#e2e8f0" strokeWidth="1" />
       </svg>
     </div>
@@ -83,6 +159,7 @@ export default function Roulette({ canEdit = false, refreshKey }) {
   const [rotation, setRotation] = useState(0)
   const [spinning, setSpinning] = useState(false)
   const [result, setResult] = useState(null)
+  const [celebrating, setCelebrating] = useState(false)
   const [form, setForm] = useState({ name: '', chance: 1, minutes: 0 })
   const timer = useRef(null)
 
@@ -122,6 +199,7 @@ export default function Roulette({ canEdit = false, refreshKey }) {
       if (applied) addClientBonusMinutes(client.id, minutes)
       addRouletteSpin({ prizeName: winner.name, minutes, applied, clientId: client?.id, clientName: client?.name })
       setResult({ prize: winner, clientName: client?.name, minutes, applied })
+      setCelebrating(true)
       setClients(getClients())
       setSpinning(false)
       setSpins(getRouletteSpins())
@@ -160,6 +238,9 @@ export default function Roulette({ canEdit = false, refreshKey }) {
           ) : (
             <>
               <Wheel slices={slices} rotation={rotation} spinning={spinning} />
+              {celebrating && result && (
+                <WinCelebration result={result} onClose={() => setCelebrating(false)} />
+              )}
 
               <select
                 className="roulette-client"

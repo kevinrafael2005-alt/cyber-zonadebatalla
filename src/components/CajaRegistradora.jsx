@@ -59,9 +59,13 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
 
     stopMachine(machine.id)
 
-    // Horas para el premio: lo que se cobró, sin contar la hora gratis que ya se regaló
+    // Horas para el premio: con tiempo pedido cuenta como máximo lo que pidió (el tiempo
+    // que siguió corriendo después de vencerse no se registra); con tiempo libre, el real.
+    // Tampoco cuenta la hora gratis que ya se regaló
     const chargedRequested = chargeRequested && prepaid != null
-    const billedMinutes = chargedRequested ? machine.requestedMinutes : timeMinutes
+    const billedMinutes = machine.requestedMinutes
+      ? (chargedRequested ? machine.requestedMinutes : Math.min(timeMinutes, machine.requestedMinutes))
+      : timeMinutes
     const creditedMinutes = Math.max(0, billedMinutes - freeMinutes)
     if (machine.clientId) {
       setRewardsWon(addClientMinutes(machine.clientId, creditedMinutes))
