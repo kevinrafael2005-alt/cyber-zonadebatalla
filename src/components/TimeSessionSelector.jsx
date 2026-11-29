@@ -225,14 +225,29 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
           </div>
 
           {!isFree && minutes > 0 && (
-            <label className={`paid-toggle ${paid ? 'is-paid' : 'is-owed'}`}>
-              <input
-                type="checkbox"
-                checked={paid}
-                onChange={(e) => setPaid(e.target.checked)}
-              />
-              <span>{paid ? `✅ Ya pagó ${formatCurrency(amount)}` : `⚠️ Debe ${formatCurrency(amount)} (marca si ya pagó)`}</span>
-            </label>
+            <div className="paid-choice">
+              <p className="paid-choice-title">¿Ya pagó los {formatCurrency(amount)}?</p>
+              <div className="paid-choice-buttons" role="radiogroup">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={paid}
+                  className={`paid-option paid-yes ${paid ? 'selected' : ''}`}
+                  onClick={() => setPaid(true)}
+                >
+                  💵 Ya pagó
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!paid}
+                  className={`paid-option paid-no ${!paid ? 'selected' : ''}`}
+                  onClick={() => setPaid(false)}
+                >
+                  ⏳ Debe
+                </button>
+              </div>
+            </div>
           )}
 
           <div className="modal-actions">

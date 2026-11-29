@@ -130,7 +130,7 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
                       onUpdate && onUpdate()
                     }}
                   >
-                    Ya pagó
+                    Marcar pagado
                   </button>
                 </span>
               </>

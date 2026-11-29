@@ -224,34 +224,47 @@
   opacity: 0.8;
 }
 
-/* Casilla: ya pagó / debe */
-.paid-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
+/* Ya pagó / Debe: dos botones, siempre queda claro cuál está elegido */
+.paid-choice {
   margin: 1rem 0;
-  padding: 0.8rem 1rem;
-  border-radius: 0.6rem;
-  border: 2px solid;
+}
+
+.paid-choice-title {
+  margin: 0 0 0.5rem 0;
   font-weight: 600;
+  color: #e2e8f0;
+}
+
+.paid-choice-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.paid-option {
+  padding: 0.9rem;
+  border-radius: 0.6rem;
+  border: 2px solid #334155;
+  background: #1e293b;
+  color: #94a3b8;
+  font-size: 1rem;
+  font-weight: 700;
   cursor: pointer;
-  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.paid-toggle input {
-  width: 1.2rem;
-  height: 1.2rem;
-  cursor: pointer;
+.paid-option:hover {
+  border-color: #475569;
 }
 
-.paid-toggle.is-owed {
-  border-color: #f87171;
-  background: rgba(248, 113, 113, 0.1);
-  color: #fca5a5;
-}
-
-.paid-toggle.is-paid {
+.paid-yes.selected {
   border-color: #34d399;
-  background: rgba(52, 211, 153, 0.1);
+  background: rgba(52, 211, 153, 0.18);
   color: #6ee7b7;
+}
+
+.paid-no.selected {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
 }
