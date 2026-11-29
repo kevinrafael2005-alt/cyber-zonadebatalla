@@ -223,3 +223,35 @@
   font-size: 0.85rem;
   opacity: 0.8;
 }
+
+/* Casilla: ya pagó / debe */
+.paid-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+  border-radius: 0.6rem;
+  border: 2px solid;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.paid-toggle input {
+  width: 1.2rem;
+  height: 1.2rem;
+  cursor: pointer;
+}
+
+.paid-toggle.is-owed {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+}
+
+.paid-toggle.is-paid {
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.1);
+  color: #6ee7b7;
+}

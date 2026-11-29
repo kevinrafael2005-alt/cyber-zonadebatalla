@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import TimeSessionSelector from './TimeSessionSelector'
-import { pauseMachine, resumeMachine, addMachineExtra, addMachineTime, getExtrasTotal, getPrepaidAmount, getHalfHourRate, formatRemaining, formatCurrency } from '../services/storage'
+import { pauseMachine, resumeMachine, addMachineExtra, addMachineTime, getExtrasTotal, getPrepaidAmount, getPaidAmount, getOwedAmount, markMachinePaid, getHalfHourRate, formatRemaining, formatCurrency } from '../services/storage'
 import '../styles/CajeroMachine.css'
 
 export default function CajeroMachine({ machine, type, time, cost, onStart, onStop, onCharge, onUpdate }) {
@@ -15,6 +15,8 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
   const extras = machine.extras || []
   const extrasTotal = getExtrasTotal(machine)
   const prepaid = getPrepaidAmount(machine, type)
+  const paidAmount = getPaidAmount(machine)
+  const owed = getOwedAmount(machine, type)
 
   const handleAddExtra = (e) => {
     e.preventDefault()
@@ -110,6 +112,34 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
             <span className="value">
               {Math.floor(machine.requestedMinutes / 60)}h {(machine.requestedMinutes % 60)}m ({formatCurrency(prepaid)})
             </span>
+          </div>
+        )}
+
+        {machine.active && prepaid > 0 && (
+          <div className={`info-row payment-status ${owed > 0 ? 'owed' : 'paid'}`}>
+            {owed > 0 ? (
+              <>
+                <span className="label">⚠️ Debe:</span>
+                <span className="value">
+                  {formatCurrency(owed)}
+                  {paidAmount > 0 && ` (pagó ${formatCurrency(paidAmount)})`}
+                  <button
+                    className="btn-mark-paid"
+                    onClick={() => {
+                      markMachinePaid(machine.id, type)
+                      onUpdate && onUpdate()
+                    }}
+                  >
+                    Ya pagó
+                  </button>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="label">✅ Pagado:</span>
+                <span className="value">{formatCurrency(paidAmount)}</span>
+              </>
+            )}
           </div>
         )}
 
@@ -220,8 +250,8 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
         <TimeSessionSelector
           machine={machine}
           machineType={type}
-          onStart={(minutes, amount, client) => {
-            onStart(minutes, amount, client)
+          onStart={(minutes, amount, client, paid) => {
+            onStart(minutes, amount, client, paid)
             setShowTimeSelector(false)
           }}
           onClose={() => setShowTimeSelector(false)}
@@ -233,8 +263,8 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
           machine={machine}
           machineType={type}
           mode="add"
-          onStart={(minutes, amount) => {
-            addMachineTime(machine.id, amount, type)
+          onStart={(minutes, amount, client, paid) => {
+            addMachineTime(machine.id, amount, type, paid)
             setShowAddTime(false)
             onUpdate && onUpdate()
           }}

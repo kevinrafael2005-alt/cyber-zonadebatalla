@@ -27,6 +27,8 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
   const [clientId, setClientId] = useState('')
   const [newClientName, setNewClientName] = useState(null)
   const [newClientError, setNewClientError] = useState('')
+  // Si el cliente ya pagó el tiempo o se queda debiendo hasta que se le cobre
+  const [paid, setPaid] = useState(false)
 
   const amount = useCustom && customAmount ? Math.round(parseFloat(customAmount) || 0) : selectedAmount
   const isFree = amount === FREE
@@ -60,7 +62,7 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
     if (isFree) {
       onStart(null, null, clientInfo)
     } else if (minutes > 0) {
-      onStart(minutes, amount, clientInfo)
+      onStart(minutes, amount, clientInfo, paid)
     }
   }
 
@@ -221,6 +223,17 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
               </>
             )}
           </div>
+
+          {!isFree && minutes > 0 && (
+            <label className={`paid-toggle ${paid ? 'is-paid' : 'is-owed'}`}>
+              <input
+                type="checkbox"
+                checked={paid}
+                onChange={(e) => setPaid(e.target.checked)}
+              />
+              <span>{paid ? `✅ Ya pagó ${formatCurrency(amount)}` : `⚠️ Debe ${formatCurrency(amount)} (marca si ya pagó)`}</span>
+            </label>
+          )}
 
           <div className="modal-actions">
             <button className="btn-cancel" onClick={onClose}>

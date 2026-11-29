@@ -43,10 +43,10 @@ export default function CajeroPanel() {
     setMachineTypes(getMachineTypes())
   }
 
-  const handleStartMachine = (machineId, requestedMinutes, prepaidAmount, client = {}) => {
+  const handleStartMachine = (machineId, requestedMinutes, prepaidAmount, client = {}, paid = false) => {
     if (client.redeemReward) redeemClientReward(client.clientId)
     if (client.redeemBonus) redeemClientBonus(client.clientId, client.redeemBonus)
-    startMachine(machineId, requestedMinutes, prepaidAmount, client)
+    startMachine(machineId, requestedMinutes, prepaidAmount, client, paid)
     loadData()
   }
 
@@ -112,7 +112,7 @@ export default function CajeroPanel() {
               type={type}
               time={{ hours, minutes }}
               cost={cost}
-              onStart={(mins, amount, client) => handleStartMachine(machine.id, mins, amount, client)}
+              onStart={(mins, amount, client, paid) => handleStartMachine(machine.id, mins, amount, client, paid)}
               onStop={() => handleStopMachine(machine.id)}
               onCharge={() => handleSelectMachine(machine)}
               onUpdate={loadData}

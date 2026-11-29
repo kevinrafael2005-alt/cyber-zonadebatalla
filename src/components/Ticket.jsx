@@ -153,6 +153,12 @@ export default function Ticket({ transaction }) {
             <span>{formatCurrency(transaction.balanceAfter)}</span>
           </div>
         )}
+        {transaction.paidInAdvance > 0 && (
+          <div className="amount-row subtotal">
+            <span>Pagado al iniciar:</span>
+            <span>{formatCurrency(transaction.paidInAdvance)}</span>
+          </div>
+        )}
         <div className="amount-row payment">
           <span>Efectivo:</span>
           <span>{formatCurrency(transaction.cashReceived)}</span>

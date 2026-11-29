@@ -109,7 +109,8 @@ export function saveMachineTypes(types) {
 
 // client: { clientId, clientName, freeMinutes, freeSource } si la sesión es de un cliente registrado.
 // freeSource dice de dónde salió el tiempo regalado: 'horas' (cada 10 horas) o 'ruleta'
-export function startMachine(machineId, requestedMinutes = null, prepaidAmount = null, client = {}) {
+// paid: si el cliente ya pagó el tiempo al iniciar (si no, se queda debiendo hasta cobrar)
+export function startMachine(machineId, requestedMinutes = null, prepaidAmount = null, client = {}, paid = false) {
   const machines = getMachines()
   const machine = machines.find(m => m.id === machineId)
   if (machine) {
@@ -117,6 +118,7 @@ export function startMachine(machineId, requestedMinutes = null, prepaidAmount =
     machine.startTime = new Date().toISOString()
     machine.requestedMinutes = requestedMinutes
     machine.prepaidAmount = prepaidAmount
+    machine.paidAmount = paid && prepaidAmount ? prepaidAmount : 0
     machine.timeExpired = false
     machine.paused = false
     machine.pausedTime = 0
@@ -168,6 +170,7 @@ export function stopMachine(machineId) {
     machine.clientName = null
     machine.freeMinutes = 0
     machine.freeSource = null
+    machine.paidAmount = 0
     saveMachines(machines)
     syncMachineToFirebase(machine)
   }
@@ -228,15 +231,43 @@ export function getPrepaidAmount(machine, type) {
 }
 
 // Agregar más tiempo a una sesión con tiempo pedido: se suman minutos y dinero
-export function addMachineTime(machineId, amount, type) {
+export function addMachineTime(machineId, amount, type, paid = false) {
   const machines = getMachines()
   const machine = machines.find(m => m.id === machineId)
   if (machine && machine.active && machine.requestedMinutes) {
     const prepaid = getPrepaidAmount(machine, type)
     machine.requestedMinutes += minutesForAmount(amount, type)
     machine.prepaidAmount = prepaid + Math.round(amount)
+    if (paid) machine.paidAmount = (machine.paidAmount || 0) + Math.round(amount)
     saveMachines(machines)
     syncMachineToFirebase(machine)
+  }
+  return machine
+}
+
+// Lo que ya se pagó por adelantado del tiempo pedido
+export function getPaidAmount(machine) {
+  return machine.paidAmount || 0
+}
+
+// Lo que se sigue debiendo del tiempo pedido
+export function getOwedAmount(machine, type) {
+  const prepaid = getPrepaidAmount(machine, type)
+  if (prepaid == null) return 0
+  return Math.max(0, prepaid - getPaidAmount(machine))
+}
+
+// Marcar que ya pagó todo el tiempo pedido
+export function markMachinePaid(machineId, type) {
+  const machines = getMachines()
+  const machine = machines.find(m => m.id === machineId)
+  if (machine && machine.active) {
+    const prepaid = getPrepaidAmount(machine, type)
+    if (prepaid != null) {
+      machine.paidAmount = prepaid
+      saveMachines(machines)
+      syncMachineToFirebase(machine)
+    }
   }
   return machine
 }

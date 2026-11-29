@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { calculateTime, calculateCost, addTransaction, stopMachine, formatCurrency, getExtrasTotal, getPrepaidAmount, getHalfHourRate, addClientMinutes, getClients, getClientBalance, spendClientBalance, REWARD_EVERY_HOURS, FREE_SOURCE_LABELS } from '../services/storage'
+import { calculateTime, calculateCost, addTransaction, stopMachine, formatCurrency, getExtrasTotal, getPrepaidAmount, getPaidAmount, getHalfHourRate, addClientMinutes, getClients, getClientBalance, spendClientBalance, REWARD_EVERY_HOURS, FREE_SOURCE_LABELS } from '../services/storage'
 import Ticket from './Ticket'
 import '../styles/CajaRegistradora.css'
 import '../styles/ClientRegistry.css'
@@ -46,9 +46,14 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
   ].filter(Boolean).join(', ')
   const timeCost = chargeRequested && prepaid != null ? prepaid : realTimeCost
   const totalCost = timeCost + extraAmount
-  const balanceUsed = payWithBalance ? Math.min(clientBalance, totalCost) : 0
-  const cashDue = totalCost - balanceUsed
-  const change = Math.max(0, (parseFloat(cashReceived) || 0) - cashDue)
+  // Lo que ya pagó al poner el tiempo: ese efectivo ya está en caja
+  const alreadyPaid = getPaidAmount(machine)
+  const pendingCost = Math.max(0, totalCost - alreadyPaid)
+  const balanceUsed = payWithBalance ? Math.min(clientBalance, pendingCost) : 0
+  const cashDue = pendingCost - balanceUsed
+  // Si ya pagó de más (ej. se cobra tiempo real menor a lo pedido) se le devuelve la diferencia
+  const refund = Math.max(0, alreadyPaid - totalCost)
+  const change = Math.max(0, (parseFloat(cashReceived) || 0) - cashDue) + refund
   // Lo que habría costado el tiempo regalado: se registra pero no entra a caja
   const freeMinutes = machine.freeMinutes || 0
   const freeValue = freeMinutes > 0 ? calculateCost(freeMinutes, machineType) : 0
@@ -106,7 +111,9 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
       totalCost,
       balanceUsed: paidWithBalance,
       balanceAfter: paidWithBalance ? clientBalance - paidWithBalance : null,
-      cashReceived: cashAmount,
+      paidInAdvance: alreadyPaid,
+      // El efectivo que se pagó al iniciar también cuenta como dinero recibido en caja
+      cashReceived: cashAmount + alreadyPaid,
       change
     }
 
@@ -264,6 +271,15 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
             )}
           </div>
 
+          {alreadyPaid > 0 && (
+            <div className="caja-section">
+              <p className="total-breakdown paid-in-advance">
+                ✅ Ya pagó {formatCurrency(alreadyPaid)} al poner el tiempo · Falta: <strong>{formatCurrency(pendingCost)}</strong>
+                {refund > 0 && <> · Devolver {formatCurrency(refund)}</>}
+              </p>
+            </div>
+          )}
+
           {clientBalance > 0 && (
             <div className="caja-section">
               <label className={`charge-option balance-option ${payWithBalance ? 'active' : ''}`}>
@@ -273,7 +289,7 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
                   onChange={(e) => setPayWithBalance(e.target.checked)}
                 />
                 <span>💳 Pagar con saldo (tiene {formatCurrency(clientBalance)})</span>
-                <strong>−{formatCurrency(Math.min(clientBalance, totalCost))}</strong>
+                <strong>−{formatCurrency(Math.min(clientBalance, pendingCost))}</strong>
               </label>
               {payWithBalance && (
                 <p className="total-breakdown">

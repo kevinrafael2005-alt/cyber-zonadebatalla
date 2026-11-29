@@ -291,3 +291,35 @@
 .btn-extra-save {
   background: #0284c7;
 }
+
+/* Estado de pago del tiempo pedido */
+.info-row.payment-status {
+  font-weight: bold;
+  align-items: center;
+}
+
+.info-row.payment-status.owed,
+.info-row.payment-status.owed .value {
+  color: #f87171;
+}
+
+.info-row.payment-status.paid,
+.info-row.payment-status.paid .value {
+  color: #34d399;
+}
+
+.btn-mark-paid {
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-mark-paid:hover {
+  background: #059669;
+}
