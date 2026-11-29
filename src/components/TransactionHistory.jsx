@@ -12,9 +12,9 @@ export default function TransactionHistory({ transactions }) {
     return transDate === filterDate
   })
 
-  const totalCash = filteredTransactions.reduce((sum, t) => sum + t.cashReceived, 0)
-  const totalRevenue = filteredTransactions.reduce((sum, t) => sum + t.totalCost, 0)
-  const totalChange = filteredTransactions.reduce((sum, t) => sum + t.change, 0)
+  const totalCash = filteredTransactions.reduce((sum, t) => sum + (Number(t.cashReceived) || 0), 0)
+  const totalRevenue = filteredTransactions.reduce((sum, t) => sum + (Number(t.totalCost) || 0), 0)
+  const totalChange = filteredTransactions.reduce((sum, t) => sum + (Number(t.change) || 0), 0)
   const totalPrizes = filteredTransactions.reduce((sum, t) => sum + (t.freeValue || 0), 0)
 
   return (

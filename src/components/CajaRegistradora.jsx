@@ -51,8 +51,11 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
     setCashReceived(value)
   }
 
+  // Si no se capturó nada (ej. hora gratis con total $0) el campo queda en '' y hay que guardarlo como número
+  const cashAmount = parseFloat(cashReceived) || 0
+
   const handlePayment = () => {
-    if (cashReceived < totalCost) {
+    if (cashAmount < totalCost) {
       alert('El dinero recibido es menor al total')
       return
     }
@@ -91,7 +94,7 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
       extraConcept: allConcepts,
       comment: comment.trim(),
       totalCost,
-      cashReceived,
+      cashReceived: cashAmount,
       change
     }
 
@@ -276,7 +279,7 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
             <button
               className="btn-confirm"
               onClick={handlePayment}
-              disabled={cashReceived < totalCost}
+              disabled={cashAmount < totalCost}
             >
               Confirmar Pago
             </button>

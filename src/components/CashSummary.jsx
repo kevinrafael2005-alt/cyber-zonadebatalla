@@ -22,9 +22,9 @@ export default function CashSummary() {
     }
   }
 
-  const totalRevenue = todayTransactions.reduce((sum, t) => sum + t.totalCost, 0)
-  const totalCashReceived = todayTransactions.reduce((sum, t) => sum + t.cashReceived, 0)
-  const totalChange = todayTransactions.reduce((sum, t) => sum + t.change, 0)
+  const totalRevenue = todayTransactions.reduce((sum, t) => sum + (Number(t.totalCost) || 0), 0)
+  const totalCashReceived = todayTransactions.reduce((sum, t) => sum + (Number(t.cashReceived) || 0), 0)
+  const totalChange = todayTransactions.reduce((sum, t) => sum + (Number(t.change) || 0), 0)
   const netCash = totalCashReceived - totalChange
 
   return (
