@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getTransactions, formatCurrency, getCashResetAt, resetCash } from '../services/storage'
+import { getTransactions, formatCurrency, getCashResetAt, resetCash, isBalanceMovement } from '../services/storage'
 import '../styles/CashSummary.css'
 
 export default function CashSummary() {
@@ -26,6 +26,9 @@ export default function CashSummary() {
   const totalCashReceived = todayTransactions.reduce((sum, t) => sum + (Number(t.cashReceived) || 0), 0)
   const totalChange = todayTransactions.reduce((sum, t) => sum + (Number(t.change) || 0), 0)
   const netCash = totalCashReceived - totalChange
+  // Recargas entran como efectivo pero no son venta todavía; lo pagado con saldo es venta sin efectivo
+  const totalRecharges = todayTransactions.reduce((sum, t) => sum + (isBalanceMovement(t) ? Number(t.balanceAmount) || 0 : 0), 0)
+  const totalPaidWithBalance = todayTransactions.reduce((sum, t) => sum + (Number(t.balanceUsed) || 0), 0)
 
   return (
     <>
@@ -54,6 +57,18 @@ export default function CashSummary() {
                   <label>Ingresos:</label>
                   <value>{formatCurrency(totalRevenue)}</value>
                 </div>
+                {totalRecharges !== 0 && (
+                  <div className="stat">
+                    <label>💳 Recargas de saldo:</label>
+                    <value>{formatCurrency(totalRecharges)}</value>
+                  </div>
+                )}
+                {totalPaidWithBalance > 0 && (
+                  <div className="stat">
+                    <label>💳 Pagado con saldo:</label>
+                    <value>{formatCurrency(totalPaidWithBalance)}</value>
+                  </div>
+                )}
                 <div className="stat">
                   <label>Efectivo Recibido:</label>
                   <value>{formatCurrency(totalCashReceived)}</value>
@@ -73,11 +88,11 @@ export default function CashSummary() {
                 {todayTransactions.map(t => (
                   <div key={t.id} className="transaction-item">
                     <div className="trans-info">
-                      <span className="trans-machine">{t.machineName}</span>
+                      <span className="trans-machine">{t.machineName}{isBalanceMovement(t) && t.clientName ? ` · ${t.clientName}` : ''}</span>
                       <span className="trans-time">{new Date(t.timestamp).toLocaleTimeString('es-ES')}</span>
                     </div>
                     <div className="trans-amounts">
-                      <span>{formatCurrency(t.totalCost)}</span>
+                      <span>{formatCurrency(isBalanceMovement(t) ? t.balanceAmount : t.totalCost)}</span>
                     </div>
                   </div>
                 ))}

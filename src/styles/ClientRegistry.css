@@ -97,7 +97,7 @@
 
 .client-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
@@ -137,11 +137,13 @@
 
 .client-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .client-actions button {
-  flex: 1;
+  flex: 1 1 30%;
+  white-space: nowrap;
 }
 
 /* Selector de cliente al iniciar el tiempo */

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { calculateTime, calculateCost, addTransaction, stopMachine, formatCurrency, getExtrasTotal, getPrepaidAmount, getHalfHourRate, addClientMinutes, REWARD_EVERY_HOURS, FREE_SOURCE_LABELS } from '../services/storage'
+import { calculateTime, calculateCost, addTransaction, stopMachine, formatCurrency, getExtrasTotal, getPrepaidAmount, getHalfHourRate, addClientMinutes, getClients, getClientBalance, spendClientBalance, REWARD_EVERY_HOURS, FREE_SOURCE_LABELS } from '../services/storage'
 import Ticket from './Ticket'
 import '../styles/CajaRegistradora.css'
 import '../styles/ClientRegistry.css'
@@ -17,6 +17,11 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
   const [completed, setCompleted] = useState(false)
   const [transaction, setTransaction] = useState(null)
   const [rewardsWon, setRewardsWon] = useState(0)
+  // Saldo prepagado del cliente: se usa primero y el resto se paga en efectivo
+  const [clientBalance] = useState(() =>
+    machine.clientId ? getClientBalance(getClients().find(c => c.id === machine.clientId)) : 0
+  )
+  const [payWithBalance, setPayWithBalance] = useState(true)
 
   useEffect(() => {
     if (machine.active && machine.startTime) {
@@ -41,7 +46,9 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
   ].filter(Boolean).join(', ')
   const timeCost = chargeRequested && prepaid != null ? prepaid : realTimeCost
   const totalCost = timeCost + extraAmount
-  const change = Math.max(0, (parseFloat(cashReceived) || 0) - totalCost)
+  const balanceUsed = payWithBalance ? Math.min(clientBalance, totalCost) : 0
+  const cashDue = totalCost - balanceUsed
+  const change = Math.max(0, (parseFloat(cashReceived) || 0) - cashDue)
   // Lo que habría costado el tiempo regalado: se registra pero no entra a caja
   const freeMinutes = machine.freeMinutes || 0
   const freeValue = freeMinutes > 0 ? calculateCost(freeMinutes, machineType) : 0
@@ -55,12 +62,15 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
   const cashAmount = parseFloat(cashReceived) || 0
 
   const handlePayment = () => {
-    if (cashAmount < totalCost) {
-      alert('El dinero recibido es menor al total')
+    if (cashAmount < cashDue) {
+      alert('El dinero recibido es menor a lo que falta por pagar')
       return
     }
 
     stopMachine(machine.id)
+    const paidWithBalance = machine.clientId && balanceUsed > 0
+      ? spendClientBalance(machine.clientId, balanceUsed)
+      : 0
 
     // Horas para el premio: con tiempo pedido cuenta como máximo lo que pidió (el tiempo
     // que siguió corriendo después de vencerse no se registra); con tiempo libre, el real.
@@ -94,6 +104,8 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
       extraConcept: allConcepts,
       comment: comment.trim(),
       totalCost,
+      balanceUsed: paidWithBalance,
+      balanceAfter: paidWithBalance ? clientBalance - paidWithBalance : null,
       cashReceived: cashAmount,
       change
     }
@@ -252,6 +264,25 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
             )}
           </div>
 
+          {clientBalance > 0 && (
+            <div className="caja-section">
+              <label className={`charge-option balance-option ${payWithBalance ? 'active' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={payWithBalance}
+                  onChange={(e) => setPayWithBalance(e.target.checked)}
+                />
+                <span>💳 Pagar con saldo (tiene {formatCurrency(clientBalance)})</span>
+                <strong>−{formatCurrency(Math.min(clientBalance, totalCost))}</strong>
+              </label>
+              {payWithBalance && (
+                <p className="total-breakdown">
+                  Resta en efectivo: <strong>{formatCurrency(cashDue)}</strong> · Le quedan {formatCurrency(clientBalance - balanceUsed)} de saldo
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="caja-section">
             <label htmlFor="cash-received">Dinero Recibido:</label>
             <input
@@ -279,7 +310,7 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
             <button
               className="btn-confirm"
               onClick={handlePayment}
-              disabled={cashAmount < totalCost}
+              disabled={cashAmount < cashDue}
             >
               Confirmar Pago
             </button>

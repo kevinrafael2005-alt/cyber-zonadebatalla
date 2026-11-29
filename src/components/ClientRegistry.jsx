@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
-import { getClients, addClient, updateClient, deleteClient, adjustClientMinutes, getClientRewards, getClientBonusMinutes, REWARD_EVERY_HOURS } from '../services/storage'
+import { getClients, addClient, updateClient, deleteClient, adjustClientMinutes, getClientRewards, getClientBonusMinutes, getClientBalance, formatCurrency, REWARD_EVERY_HOURS } from '../services/storage'
+import ClientWallet from './ClientWallet'
+import ClientHistory from './ClientHistory'
 import '../styles/ClientRegistry.css'
 
 const formatHours = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`
@@ -14,6 +16,8 @@ export default function ClientRegistry({ refreshKey }) {
   const [error, setError] = useState('')
   const [adjustingId, setAdjustingId] = useState(null)
   const [adjust, setAdjust] = useState({ hours: '', minutes: '' })
+  const [walletClientId, setWalletClientId] = useState(null)
+  const [historyClient, setHistoryClient] = useState(null)
 
   useEffect(() => {
     setClients(getClients())
@@ -163,6 +167,10 @@ Quedará con ${formatHours(current + sign * applied)} acumuladas.`)) return
                   <span className="client-stat-label">Premios usados</span>
                   <span className="client-stat-value">{rewards.used} / {rewards.earned}</span>
                 </div>
+                <div>
+                  <span className="client-stat-label">Saldo</span>
+                  <span className="client-stat-value">{formatCurrency(getClientBalance(client))}</span>
+                </div>
               </div>
 
               <div className="reward-progress">
@@ -207,6 +215,8 @@ Quedará con ${formatHours(current + sign * applied)} acumuladas.`)) return
               )}
 
               <div className="client-actions">
+                <button className="btn-edit" onClick={() => setHistoryClient(client)}>📋 Historial</button>
+                <button className="btn-edit" onClick={() => setWalletClientId(client.id)}>💳 Saldo</button>
                 <button className="btn-edit" onClick={() => openAdjust(client)}>⏱️ Horas</button>
                 <button className="btn-edit" onClick={() => handleEdit(client)}>✏️ Editar</button>
                 <button className="btn-danger" onClick={() => handleDelete(client)}>🗑️ Eliminar</button>
@@ -215,6 +225,18 @@ Quedará con ${formatHours(current + sign * applied)} acumuladas.`)) return
           )
         })}
       </div>
+
+      {walletClientId && (
+        <ClientWallet
+          initialClientId={walletClientId}
+          refreshKey={refreshKey}
+          onClose={() => { setWalletClientId(null); loadClients() }}
+        />
+      )}
+
+      {historyClient && (
+        <ClientHistory client={historyClient} onClose={() => setHistoryClient(null)} />
+      )}
 
       {filtered.length === 0 && (
         <div className="empty-state">

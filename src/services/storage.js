@@ -560,7 +560,69 @@ export function getClientBonusMinutes(client) {
   return Math.max(0, client?.bonusMinutes || 0)
 }
 
-export const FREE_SOURCE_LABELS = { horas: `${REWARD_EVERY_HOURS} horas`, ruleta: 'ruleta' }
+// ===== Saldo prepagado (monedero) =====
+// El cliente deja dinero a cuenta y se le descuenta al cobrar. La recarga entra a caja
+// como efectivo en ese momento; al consumirlo ya no entra efectivo
+export function getClientBalance(client) {
+  return Math.max(0, Math.round(client?.balance || 0))
+}
+
+// amount > 0 = recarga (el cliente entrega efectivo); amount < 0 = devolución (se le regresa).
+// Se registra como transacción para que cuadre el efectivo en caja
+export function addClientBalance(clientId, amount) {
+  const client = getClients().find(c => c.id === clientId)
+  if (!client) return null
+  const delta = Math.max(-getClientBalance(client), Math.round(amount))
+  if (!delta) return client
+  const updated = incrementClientField(clientId, 'balance', delta)
+  addTransaction({
+    type: 'saldo',
+    machineName: delta > 0 ? '💳 Recarga de saldo' : '💳 Devolución de saldo',
+    timeMinutes: 0,
+    clientId,
+    clientName: client.name,
+    balanceAmount: delta,
+    balanceAfter: getClientBalance(updated),
+    totalCost: 0,
+    cashReceived: delta > 0 ? delta : 0,
+    change: delta < 0 ? -delta : 0
+  })
+  return updated
+}
+
+// Descuenta del saldo lo usado en un cobro (sin mover efectivo)
+export function spendClientBalance(clientId, amount) {
+  const client = getClients().find(c => c.id === clientId)
+  const used = Math.min(getClientBalance(client), Math.round(amount))
+  if (used <= 0) return 0
+  incrementClientField(clientId, 'balance', -used)
+  return used
+}
+
+export const isBalanceMovement = (t) => t.type === 'saldo'
+
+// Todo lo de un cliente para su historial: cobros, movimientos de saldo y giros de ruleta
+export function getClientHistory(clientId) {
+  const transactions = getTransactions().filter(t => t.clientId === clientId)
+  const sessions = transactions.filter(t => !isBalanceMovement(t))
+  const balanceMoves = transactions.filter(isBalanceMovement)
+  const spins = getRouletteSpins().filter(s => s.clientId === clientId)
+  const entries = [
+    ...transactions.map(t => ({ kind: isBalanceMovement(t) ? 'saldo' : 'visita', timestamp: t.timestamp, data: t })),
+    ...spins.map(s => ({ kind: 'ruleta', timestamp: s.timestamp, data: s }))
+  ].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))
+  return {
+    entries,
+    visits: sessions.length,
+    totalSpent: sessions.reduce((sum, t) => sum + (Number(t.totalCost) || 0), 0),
+    totalMinutes: sessions.reduce((sum, t) => sum + (Number(t.timeMinutes) || 0), 0),
+    totalRecharged: balanceMoves.reduce((sum, t) => sum + Math.max(0, t.balanceAmount || 0), 0),
+    freeMinutes: sessions.reduce((sum, t) => sum + (t.freeMinutes || 0), 0),
+    lastVisit: sessions.reduce((last, t) => (t.timestamp > last ? t.timestamp : last), '') || null
+  }
+}
+
+export const FREE_SOURCE_LABELS ={ horas: `${REWARD_EVERY_HOURS} horas`, ruleta: 'ruleta' }
 
 // ===== Ruleta de premios =====
 // El dueño define los premios; "chance" es el peso relativo (2 = el doble de probable que 1)

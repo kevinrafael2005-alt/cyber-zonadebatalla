@@ -5,6 +5,7 @@ import CajeroMachine from './CajeroMachine'
 import CajaRegistradora from './CajaRegistradora'
 import CashSummary from './CashSummary'
 import Roulette from './Roulette'
+import ClientWallet from './ClientWallet'
 import '../styles/CajeroPanel.css'
 
 export default function CajeroPanel() {
@@ -14,6 +15,7 @@ export default function CajeroPanel() {
   const [showCaja, setShowCaja] = useState(false)
   const [tick, setTick] = useState(0) // Forzar re-render cada segundo
   const [showRoulette, setShowRoulette] = useState(false)
+  const [showWallet, setShowWallet] = useState(false)
   const [syncTick, setSyncTick] = useState(0)
 
   useEffect(() => {
@@ -88,6 +90,10 @@ export default function CajeroPanel() {
             <span className="stat-label">Premios</span>
             <span className="stat-value">🎡 Ruleta</span>
           </button>
+          <button className="stat-card btn-open-wallet" onClick={() => setShowWallet(true)}>
+            <span className="stat-label">Clientes</span>
+            <span className="stat-value">💳 Saldo</span>
+          </button>
         </div>
       </div>
 
@@ -130,6 +136,10 @@ export default function CajeroPanel() {
             <Roulette refreshKey={syncTick} />
           </div>
         </div>
+      )}
+
+      {showWallet && (
+        <ClientWallet refreshKey={syncTick} onClose={() => setShowWallet(false)} />
       )}
 
       <CashSummary />

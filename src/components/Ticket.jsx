@@ -1,10 +1,53 @@
-import { formatCurrency, FREE_SOURCE_LABELS } from '../services/storage'
+import { formatCurrency, FREE_SOURCE_LABELS, isBalanceMovement } from '../services/storage'
 import '../styles/Ticket.css'
 
 export default function Ticket({ transaction }) {
   const date = new Date(transaction.timestamp || new Date())
   const hours = Math.floor(transaction.timeMinutes / 60)
   const minutes = transaction.timeMinutes % 60
+
+  if (isBalanceMovement(transaction)) {
+    const recharge = transaction.balanceAmount > 0
+    return (
+      <div id="ticket-content" className="ticket">
+        <div className="ticket-header">
+          <h2>🎮 CYBER BILLING</h2>
+          <p className="ticket-subtitle">{recharge ? 'RECARGA DE SALDO' : 'DEVOLUCIÓN DE SALDO'}</p>
+        </div>
+        <div className="ticket-divider">━━━━━━━━━━━━━━━━━━━━━━</div>
+        <div className="ticket-info">
+          <div className="ticket-row">
+            <span>Cliente:</span>
+            <span className="bold">{transaction.clientName}</span>
+          </div>
+          <div className="ticket-row">
+            <span>Fecha:</span>
+            <span>{date.toLocaleDateString('es-ES')}</span>
+          </div>
+          <div className="ticket-row">
+            <span>Hora:</span>
+            <span>{date.toLocaleTimeString('es-ES')}</span>
+          </div>
+        </div>
+        <div className="ticket-divider">━━━━━━━━━━━━━━━━━━━━━━</div>
+        <div className="ticket-amounts">
+          <div className="amount-row total">
+            <span>{recharge ? 'Recargado:' : 'Devuelto:'}</span>
+            <span className="bold">{formatCurrency(Math.abs(transaction.balanceAmount))}</span>
+          </div>
+          <div className="amount-row payment">
+            <span>Saldo actual:</span>
+            <span className="bold">{formatCurrency(transaction.balanceAfter || 0)}</span>
+          </div>
+        </div>
+        <div className="ticket-divider">━━━━━━━━━━━━━━━━━━━━━━</div>
+        <div className="ticket-footer">
+          <p>¡Gracias por tu preferencia!</p>
+          <p className="ticket-id">ID: {transaction.id}</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div id="ticket-content" className="ticket">
@@ -98,8 +141,20 @@ export default function Ticket({ transaction }) {
           <span>Total:</span>
           <span className="bold">{formatCurrency(transaction.totalCost)}</span>
         </div>
+        {transaction.balanceUsed > 0 && (
+          <div className="amount-row subtotal">
+            <span>💳 Pagado con saldo:</span>
+            <span>{formatCurrency(transaction.balanceUsed)}</span>
+          </div>
+        )}
+        {transaction.balanceAfter != null && (
+          <div className="amount-row subtotal">
+            <span>Saldo restante:</span>
+            <span>{formatCurrency(transaction.balanceAfter)}</span>
+          </div>
+        )}
         <div className="amount-row payment">
-          <span>Pagado con:</span>
+          <span>Efectivo:</span>
           <span>{formatCurrency(transaction.cashReceived)}</span>
         </div>
         <div className="amount-row change">
