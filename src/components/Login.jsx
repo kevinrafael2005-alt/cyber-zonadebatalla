@@ -60,11 +60,6 @@ export default function Login({ onLogin }) {
             </div>
           )}
 
-          <div className="login-info">
-            <p>👤 Usuario: <strong>Cliente</strong></p>
-            <p>🔐 Contraseña: <strong>Cliente123</strong></p>
-          </div>
-
           <button type="submit" className="login-btn">
             Ingresar
           </button>

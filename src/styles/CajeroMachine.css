@@ -30,6 +30,21 @@
   box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
 }
 
+.cajero-machine.time-expired {
+  border-color: #ef4444;
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
+  animation: pulse-red 1s ease-in-out infinite;
+}
+
+@keyframes pulse-red {
+  0%, 100% {
+    box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(239, 68, 68, 0.6);
+  }
+}
+
 .machine-top {
   display: flex;
   justify-content: space-between;
@@ -95,9 +110,38 @@
   color: #60a5fa;
 }
 
-.machine-actions {
-  display: flex;
+.time-expired-alert {
+  background: linear-gradient(135deg, #7f1d1d 0%, #5f1a1a 100%);
+  border: 2px solid #ef4444;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin-top: 0.75rem;
+  text-align: center;
+  color: #fca5a5;
+  font-weight: 700;
+  font-size: 0.95rem;
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 49%, 100% {
+    opacity: 1;
+  }
+  50%, 99% {
+    opacity: 0.6;
+  }
+}
+
+/* Botones en dos columnas para que quepan Pausa, Detener, Extra y Cobrar */
+.cajero-machine .machine-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+  margin-top: 0;
+}
+
+.cajero-machine .machine-actions > :only-child {
+  grid-column: 1 / -1;
 }
 
 .btn-start,
@@ -144,14 +188,138 @@
   box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4);
 }
 
+.btn-pause,
+.btn-resume {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+.btn-pause:hover,
+.btn-resume:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
+}
+
 .btn-start:active,
 .btn-stop:active,
-.btn-charge:active {
+.btn-charge:active,
+.btn-pause:active,
+.btn-resume:active {
   transform: translateY(0);
 }
 
 @media (max-width: 480px) {
-  .machine-actions {
-    flex-direction: column;
+  .cajero-machine .machine-actions {
+    grid-template-columns: 1fr;
   }
+}
+
+.info-row.extra {
+  font-size: 0.9rem;
+  color: #fbbf24;
+}
+
+.info-row.extra .value {
+  color: #fbbf24;
+}
+
+.btn-extra {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.9rem;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+}
+
+.btn-extra:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.4);
+}
+
+.extra-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #0f172a;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.extra-form input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background: #1e293b;
+  border: 2px solid #475569;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+.extra-form input:focus {
+  outline: none;
+  border-color: #0ea5e9;
+}
+
+.extra-form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-extra-cancel,
+.btn-extra-save {
+  flex: 1;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 0.5rem;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-extra-cancel {
+  background: #475569;
+}
+
+.btn-extra-save {
+  background: #0284c7;
+}
+
+/* Estado de pago del tiempo pedido */
+.info-row.payment-status {
+  font-weight: bold;
+  align-items: center;
+}
+
+.info-row.payment-status.owed,
+.info-row.payment-status.owed .value {
+  color: #f87171;
+}
+
+.info-row.payment-status.paid,
+.info-row.payment-status.paid .value {
+  color: #34d399;
+}
+
+.btn-mark-paid {
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-mark-paid:hover {
+  background: #059669;
 }

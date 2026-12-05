@@ -1,0 +1,197 @@
+.portada {
+  min-height: 100vh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 2rem;
+  color: #e2e8f0;
+}
+
+.portada-hero {
+  text-align: center;
+  padding: 3rem 0.5rem 2.5rem;
+}
+
+.portada-kicker {
+  color: #60a5fa;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.portada-hero h1 {
+  font-size: clamp(2.2rem, 8vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+  color: #f8fafc;
+  margin-bottom: 1rem;
+}
+
+.portada-lema {
+  color: #cbd5e1;
+  font-size: 1.1rem;
+  max-width: 34ch;
+  margin: 0 auto 1.75rem;
+  line-height: 1.5;
+}
+
+.portada-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.portada-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.75rem 1.4rem;
+  border-radius: 0.75rem;
+  border: 2px solid #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.portada-btn:hover {
+  border-color: #60a5fa;
+}
+
+.portada-btn.primario {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.portada-btn.primario:hover {
+  background: #1d4ed8;
+}
+
+.portada-seccion {
+  margin-top: 2.5rem;
+}
+
+.portada-seccion h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-bottom: 1rem;
+}
+
+.portada-servicios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.servicio {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+
+.servicio-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.servicio-icono {
+  font-size: 1.5rem;
+}
+
+.servicio h3 {
+  font-size: 1.15rem;
+  color: #f1f5f9;
+}
+
+.servicio-precio {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #34d399;
+}
+
+.servicio-precio span {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.servicio-media {
+  color: #cbd5e1;
+  margin-top: 0.2rem;
+}
+
+.servicio-libres {
+  margin-top: 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.servicio-libres.si {
+  color: #6ee7b7;
+}
+
+.servicio-libres.no {
+  color: #fca5a5;
+}
+
+.portada-nota {
+  margin-top: 1rem;
+  color: #94a3b8;
+  font-size: 0.95rem;
+}
+
+.portada-ubicacion {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.portada-direccion {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.portada-lista {
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.portada-lista li {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+  font-weight: 600;
+}
+
+.portada-footer {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #1e293b;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.portada-staff {
+  color: #64748b;
+}

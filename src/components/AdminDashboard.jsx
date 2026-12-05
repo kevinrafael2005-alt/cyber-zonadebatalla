@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react'
-import { getMachines, getMachineTypes, addMachine, deleteMachine, updateMachine, updateMachineType, getTransactions, formatCurrency } from '../services/storage'
+import { getMachines, getMachineTypes, addMachine, deleteMachine, updateMachine, updateMachineType, reorderMachines, getTransactions, getHalfHourRate, formatCurrency } from '../services/storage'
+import { startRealtimeSync, stopRealtimeSync } from '../services/realtime'
 import MachineForm from './MachineForm'
 import TransactionHistory from './TransactionHistory'
 import UserManagement from './UserManagement'
 import EditMachineModal from './EditMachineModal'
+import ClientRegistry from './ClientRegistry'
+import Roulette from './Roulette'
 import '../styles/Dashboard.css'
 
 export default function AdminDashboard() {
@@ -13,16 +16,29 @@ export default function AdminDashboard() {
   const [showForm, setShowForm] = useState(false)
   const [editingType, setEditingType] = useState(null)
   const [editingMachine, setEditingMachine] = useState(null)
+  const [draggedId, setDraggedId] = useState(null)
+  const [syncTick, setSyncTick] = useState(0)
 
   useEffect(() => {
     loadData()
-    const interval = setInterval(loadData, 5000)
-    return () => clearInterval(interval)
+
+    // Iniciar sincronización en tiempo real
+    startRealtimeSync(() => {
+      loadData()
+      setSyncTick(t => t + 1)
+    })
+
+    return () => {
+      stopRealtimeSync()
+    }
   }, [])
 
   const loadData = () => {
-    setMachines(getMachines())
-    setMachineTypes(getMachineTypes())
+    const machines = getMachines()
+    const types = getMachineTypes()
+    setMachines(machines)
+    setMachineTypes(types)
+    console.log('📦 Datos cargados:', { machines: machines.length, types: types.length })
   }
 
   const handleAddMachine = (machineData) => {
@@ -51,10 +67,26 @@ export default function AdminDashboard() {
     loadData()
   }
 
-  const handleUpdateType = (typeId, rate) => {
-    const newRate = parseFloat(rate)
-    if (newRate > 0) {
-      updateMachineType(typeId, { hourlyRate: newRate })
+  const moveMachine = (fromIndex, toIndex) => {
+    if (toIndex < 0 || toIndex >= machines.length || fromIndex === toIndex) return
+    const ids = machines.map(m => m.id)
+    const [moved] = ids.splice(fromIndex, 1)
+    ids.splice(toIndex, 0, moved)
+    reorderMachines(ids)
+    loadData()
+  }
+
+  const handleDrop = (targetIndex) => {
+    const fromIndex = machines.findIndex(m => m.id === draggedId)
+    setDraggedId(null)
+    if (fromIndex !== -1) moveMachine(fromIndex, targetIndex)
+  }
+
+  const handleUpdateType = (typeId, rate, halfRate) => {
+    const newRate = Math.round(parseFloat(rate))
+    const newHalfRate = Math.round(parseFloat(halfRate))
+    if (newRate > 0 && newHalfRate > 0 && newHalfRate <= newRate) {
+      updateMachineType(typeId, { hourlyRate: newRate, halfHourRate: newHalfRate })
       loadData()
       setEditingType(null)
     }
@@ -74,6 +106,18 @@ export default function AdminDashboard() {
           onClick={() => setActiveTab('machines')}
         >
           🖥️ Máquinas ({machines.length})
+        </button>
+        <button
+          className={`tab ${activeTab === 'clientes' ? 'active' : ''}`}
+          onClick={() => setActiveTab('clientes')}
+        >
+          🧾 Registros Clientes
+        </button>
+        <button
+          className={`tab ${activeTab === 'ruleta' ? 'active' : ''}`}
+          onClick={() => setActiveTab('ruleta')}
+        >
+          🎡 Ruleta
         </button>
         <button
           className={`tab ${activeTab === 'tarifas' ? 'active' : ''}`}
@@ -107,6 +151,8 @@ export default function AdminDashboard() {
             </button>
           </div>
 
+          <p className="reorder-hint">Arrastra las tarjetas o usa las flechas para cambiar el orden de las máquinas.</p>
+
           {showForm && (
             <MachineForm
               types={machineTypes}
@@ -115,12 +161,20 @@ export default function AdminDashboard() {
           )}
 
           <div className="machines-grid">
-            {machines.map(machine => {
+            {machines.map((machine, index) => {
               const type = machineTypes.find(t => t.id === machine.type)
               return (
-                <div key={machine.id} className="machine-card">
+                <div
+                  key={machine.id}
+                  className={`machine-card ${draggedId === machine.id ? 'dragging' : ''}`}
+                  draggable
+                  onDragStart={() => setDraggedId(machine.id)}
+                  onDragEnd={() => setDraggedId(null)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => handleDrop(index)}
+                >
                   <div className="machine-header">
-                    <h3>{machine.name}</h3>
+                    <h3><span className="drag-handle" title="Arrastra para mover">⠿</span> {machine.name}</h3>
                     <span className={`status ${machine.active ? 'active' : 'inactive'}`}>
                       {machine.active ? '🟢 Activa' : '⚪ Inactiva'}
                     </span>
@@ -128,6 +182,22 @@ export default function AdminDashboard() {
                   <p className="machine-type">{type?.name}</p>
                   <p className="machine-rate">Tarifa: {formatCurrency(type?.hourlyRate)}/hora</p>
                   <div className="machine-actions">
+                    <button
+                      className="btn-move"
+                      onClick={() => moveMachine(index, index - 1)}
+                      disabled={index === 0}
+                      title="Mover antes"
+                    >
+                      ◀
+                    </button>
+                    <button
+                      className="btn-move"
+                      onClick={() => moveMachine(index, index + 1)}
+                      disabled={index === machines.length - 1}
+                      title="Mover después"
+                    >
+                      ▶
+                    </button>
                     <button
                       className="btn-edit"
                       onClick={() => handleEditMachine(machine)}
@@ -148,6 +218,18 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {activeTab === 'clientes' && (
+        <div className="tab-content">
+          <ClientRegistry refreshKey={syncTick} />
+        </div>
+      )}
+
+      {activeTab === 'ruleta' && (
+        <div className="tab-content">
+          <Roulette canEdit refreshKey={syncTick} />
+        </div>
+      )}
+
       {activeTab === 'tarifas' && (
         <div className="tab-content">
           <h2>Configurar Tarifas por Tipo</h2>
@@ -157,17 +239,30 @@ export default function AdminDashboard() {
                 <h3>{type.name}</h3>
                 {editingType === type.id ? (
                   <div className="edit-rate">
+                    <label htmlFor={`rate-${type.id}`}>Precio por hora</label>
                     <input
                       type="number"
-                      step="0.1"
+                      step="1"
                       defaultValue={type.hourlyRate}
                       id={`rate-${type.id}`}
                       autoFocus
                     />
+                    <label htmlFor={`half-rate-${type.id}`}>Precio media hora</label>
+                    <input
+                      type="number"
+                      step="1"
+                      defaultValue={getHalfHourRate(type)}
+                      id={`half-rate-${type.id}`}
+                    />
                     <button
                       onClick={() => {
                         const input = document.getElementById(`rate-${type.id}`)
-                        handleUpdateType(type.id, input.value)
+                        const halfInput = document.getElementById(`half-rate-${type.id}`)
+                        if (Number(halfInput.value) > Number(input.value)) {
+                          alert('La media hora no puede costar más que la hora')
+                          return
+                        }
+                        handleUpdateType(type.id, input.value, halfInput.value)
                       }}
                       className="btn-success"
                     >
@@ -177,6 +272,7 @@ export default function AdminDashboard() {
                 ) : (
                   <div>
                     <p className="rate-value">{formatCurrency(type.hourlyRate)}/hora</p>
+                    <p className="rate-value">{formatCurrency(getHalfHourRate(type))}/media hora</p>
                     <button
                       onClick={() => setEditingType(type.id)}
                       className="btn-secondary"
