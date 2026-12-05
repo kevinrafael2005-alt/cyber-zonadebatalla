@@ -1,0 +1,221 @@
+.wallet-modal,
+.history-modal {
+  position: relative;
+  padding-bottom: 1.25rem;
+}
+
+.history-modal {
+  max-width: 640px !important;
+}
+
+.wallet-label {
+  display: block;
+  color: #94a3b8;
+  font-weight: 600;
+  margin: 1.25rem 1.5rem 0.5rem;
+}
+
+.wallet-select,
+.wallet-input {
+  display: block;
+  width: calc(100% - 3rem);
+  margin: 0 1.5rem;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  background: #0f172a;
+  border: 2px solid #475569;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  font-size: 1.05rem;
+}
+
+.wallet-select:focus,
+.wallet-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.wallet-input {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.wallet-balance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1.25rem 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border: 2px solid #10b981;
+  border-radius: 0.75rem;
+  background: rgba(16, 185, 129, 0.1);
+  color: #a7f3d0;
+  font-weight: 600;
+}
+
+.wallet-balance strong {
+  color: #34d399;
+  font-size: 1.75rem;
+}
+
+.wallet-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin: 0.75rem 1.5rem 0;
+}
+
+.wallet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1.25rem 1.5rem 0;
+}
+
+.wallet-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.wallet-message {
+  margin: 1rem 1.5rem 0;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.wallet-history-btn {
+  display: block;
+  width: calc(100% - 3rem);
+  margin: 1rem 1.5rem 0;
+  background: #334155;
+}
+
+.wallet-hint {
+  margin: 1.25rem 1.5rem 0;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.balance-option strong {
+  color: #34d399;
+}
+
+/* ===== Historial del cliente ===== */
+.history-phone {
+  margin: 0.75rem 1.5rem 0;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.history-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin: 1rem 1.5rem 0;
+}
+
+.history-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.8rem;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 0.6rem;
+}
+
+.history-stats span {
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.history-stats strong {
+  color: #e2e8f0;
+  font-size: 1.15rem;
+}
+
+.history-list {
+  margin: 1rem 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.history-empty {
+  color: #64748b;
+  text-align: center;
+  padding: 1.5rem 0;
+}
+
+.history-entry {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 0.4rem;
+}
+
+.history-date {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.history-body {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.75rem;
+}
+
+.history-title {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.history-amount {
+  color: #e2e8f0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.history-amount.positive {
+  color: #34d399;
+}
+
+.history-amount.negative {
+  color: #f87171;
+}
+
+.history-sub {
+  grid-column: 1 / -1;
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.history-sub:empty {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .history-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .history-entry {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+
+  .wallet-quick {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.btn-open-wallet {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border-color: #10b981 !important;
+}

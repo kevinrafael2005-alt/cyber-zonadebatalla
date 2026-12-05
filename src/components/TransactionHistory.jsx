@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Ticket from './Ticket'
-import { formatCurrency } from '../services/storage'
+import { formatCurrency, isBalanceMovement } from '../services/storage'
 import '../styles/TransactionHistory.css'
 
 export default function TransactionHistory({ transactions }) {
@@ -12,9 +12,12 @@ export default function TransactionHistory({ transactions }) {
     return transDate === filterDate
   })
 
-  const totalCash = filteredTransactions.reduce((sum, t) => sum + t.cashReceived, 0)
-  const totalRevenue = filteredTransactions.reduce((sum, t) => sum + t.totalCost, 0)
-  const totalChange = filteredTransactions.reduce((sum, t) => sum + t.change, 0)
+  const totalCash = filteredTransactions.reduce((sum, t) => sum + (Number(t.cashReceived) || 0), 0)
+  const totalRevenue = filteredTransactions.reduce((sum, t) => sum + (Number(t.totalCost) || 0), 0)
+  const totalChange = filteredTransactions.reduce((sum, t) => sum + (Number(t.change) || 0), 0)
+  const totalPrizes = filteredTransactions.reduce((sum, t) => sum + (t.freeValue || 0), 0)
+  const totalRecharges = filteredTransactions.reduce((sum, t) => sum + (isBalanceMovement(t) ? Number(t.balanceAmount) || 0 : 0), 0)
+  const totalPaidWithBalance = filteredTransactions.reduce((sum, t) => sum + (Number(t.balanceUsed) || 0), 0)
 
   return (
     <div className="transaction-history">
@@ -45,6 +48,24 @@ export default function TransactionHistory({ transactions }) {
             <span>Vuelto Entregado:</span>
             <strong>{formatCurrency(totalChange)}</strong>
           </div>
+          {totalRecharges !== 0 && (
+            <div className="summary-item">
+              <span>💳 Recargas de saldo:</span>
+              <strong>{formatCurrency(totalRecharges)}</strong>
+            </div>
+          )}
+          {totalPaidWithBalance > 0 && (
+            <div className="summary-item">
+              <span>💳 Pagado con saldo:</span>
+              <strong>{formatCurrency(totalPaidWithBalance)}</strong>
+            </div>
+          )}
+          {totalPrizes > 0 && (
+            <div className="summary-item">
+              <span>Premios (dinero no recibido):</span>
+              <strong>{formatCurrency(totalPrizes)}</strong>
+            </div>
+          )}
         </div>
       </div>
 
@@ -56,16 +77,19 @@ export default function TransactionHistory({ transactions }) {
               <th>Máquina</th>
               <th>Tipo</th>
               <th>Tiempo</th>
+              <th>Extra</th>
+              <th>Premio</th>
               <th>Total</th>
               <th>Pagado</th>
               <th>Vuelto</th>
+              <th>Comentario</th>
               <th>Acción</th>
             </tr>
           </thead>
           <tbody>
             {filteredTransactions.length === 0 ? (
               <tr>
-                <td colSpan="8" className="no-data">
+                <td colSpan="11" className="no-data">
                   No hay transacciones para esta fecha
                 </td>
               </tr>
@@ -77,14 +101,29 @@ export default function TransactionHistory({ transactions }) {
                 return (
                   <tr key={t.id}>
                     <td>{time.toLocaleTimeString('es-ES')}</td>
-                    <td className="machine-name">{t.machineName}</td>
+                    <td className="machine-name">{t.machineName}{isBalanceMovement(t) && t.clientName ? ` · ${t.clientName}` : ''}</td>
                     <td>{t.machineType}</td>
                     <td>
                       {hours.toString().padStart(2, '0')}h {minutes.toString().padStart(2, '0')}m
                     </td>
-                    <td className="amount">{formatCurrency(t.totalCost)}</td>
+                    <td className="amount" title={t.extraConcept || ''}>
+                      {t.extraCharge > 0 ? formatCurrency(t.extraCharge) : '—'}
+                    </td>
+                    <td className="amount prize-cell" title={t.clientName ? `Cliente: ${t.clientName}` : ''}>
+                      {t.freeValue > 0 ? (
+                        <>
+                          {formatCurrency(t.freeValue)}
+                          <span className="not-received">(dinero no recibido)</span>
+                        </>
+                      ) : '—'}
+                    </td>
+                    <td className="amount">
+                      {isBalanceMovement(t) ? '—' : formatCurrency(t.totalCost)}
+                      {t.balanceUsed > 0 && <span className="not-received">({formatCurrency(t.balanceUsed)} con saldo)</span>}
+                    </td>
                     <td className="amount">{formatCurrency(t.cashReceived)}</td>
                     <td className="amount">{formatCurrency(t.change)}</td>
+                    <td className="comment">{t.comment || '—'}</td>
                     <td>
                       <button
                         className="btn-view-ticket"

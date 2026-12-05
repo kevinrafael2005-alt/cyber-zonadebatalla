@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getMachines, getMachineTypes, calculateTime, calculateCost, formatCurrency } from '../services/storage'
+import { getMachines, getMachineTypes, calculateTime, calculateCost, formatCurrency, getExtrasTotal } from '../services/storage'
 import '../styles/InvitadoPanel.css'
 
 export default function InvitadoPanel() {
@@ -39,7 +39,7 @@ export default function InvitadoPanel() {
           const timeMinutes = machine.active ? calculateTime(machine.startTime) : 0
           const hours = Math.floor(timeMinutes / 60)
           const minutes = timeMinutes % 60
-          const cost = machine.active ? calculateCost(timeMinutes, type?.hourlyRate || 0) : 0
+          const cost = machine.active ? calculateCost(timeMinutes, type) + getExtrasTotal(machine) : 0
 
           return (
             <div

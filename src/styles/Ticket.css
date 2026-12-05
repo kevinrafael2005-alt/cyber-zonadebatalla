@@ -95,6 +95,16 @@
   font-weight: 700;
 }
 
+.ticket-comment {
+  font-size: 0.85rem;
+}
+
+.ticket-comment p {
+  margin: 0.25rem 0 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .ticket-footer {
   text-align: center;
   margin-top: 1rem;
