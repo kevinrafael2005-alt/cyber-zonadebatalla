@@ -1,0 +1,280 @@
+/* Celebración al ganar en la ruleta.
+   Línea de tiempo: la caja aparece (0s) → tiembla (0.35s) → sale la tapa (1s)
+   → sube el premio (1.1s); los fuegos artificiales estallan de 1s a 3.3s */
+.win-overlay {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.82);
+  overflow: hidden;
+  animation: win-fade 0.25s var(--ease-out) both;
+}
+
+.win-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 360px);
+}
+
+/* ===== Caja de regalo ===== */
+.gift {
+  position: relative;
+  width: 160px;
+  height: 150px;
+  margin-bottom: -40px;
+  z-index: 1;
+  animation: gift-in 0.35s var(--ease-out) both;
+}
+
+.gift-shake {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: gift-shake 0.6s ease-in-out 0.35s both;
+}
+
+.gift-body {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 100px;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 43%, #fbbf24 43%, #fbbf24 57%, transparent 57%),
+    linear-gradient(180deg, #ef4444, #b91c1c);
+  box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.15);
+}
+
+.gift-lid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 32px;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 43%, #fde047 43%, #fde047 57%, transparent 57%),
+    linear-gradient(180deg, #f87171, #dc2626);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+  transform-origin: 30% 100%;
+  animation: lid-off 0.55s var(--ease-out) 1s both;
+}
+
+.gift-bow {
+  position: absolute;
+  top: -22px;
+  width: 34px;
+  height: 26px;
+  border: 7px solid #fde047;
+  border-radius: 50% 50% 10% 50%;
+}
+
+.gift-bow-left {
+  left: calc(50% - 34px);
+  transform: rotate(-20deg);
+}
+
+.gift-bow-right {
+  left: 50%;
+  transform: scaleX(-1) rotate(-20deg);
+}
+
+/* Luz que sale de la caja al abrirse */
+.gift-glow {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 320px;
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.55) 0%, rgba(253, 224, 71, 0) 65%);
+  opacity: 0;
+  animation: glow-in 0.6s var(--ease-out) 1s both;
+}
+
+/* ===== Tarjeta con el premio ===== */
+.win-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.5rem 1.25rem 1.25rem;
+  text-align: center;
+  background: #1e293b;
+  border: 3px solid;
+  border-radius: 1rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  animation: card-up 0.5s var(--ease-out) 1.1s both;
+}
+
+.win-title {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.win-prize {
+  margin: 0.4rem 0 0.75rem;
+  color: #fde047;
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.win-note {
+  margin: 0 0 1rem;
+  color: #34d399;
+  font-size: 0.95rem;
+}
+
+.win-note.warn {
+  color: #fbbf24;
+}
+
+.win-close {
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease-out);
+}
+
+.win-close:active {
+  transform: scale(0.97);
+}
+
+/* ===== Fuegos artificiales ===== */
+.fireworks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.firework-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.firework-particle {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  opacity: 0;
+  /* forwards y no both: mientras espera su turno debe seguir invisible */
+  animation: particle 1s var(--ease-out) forwards;
+}
+
+/* ===== Keyframes ===== */
+@keyframes win-fade {
+  from { opacity: 0; }
+}
+
+@keyframes gift-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+@keyframes gift-shake {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-7deg); }
+  30% { transform: rotate(6deg); }
+  45% { transform: rotate(-5deg); }
+  60% { transform: rotate(4deg); }
+  75% { transform: rotate(-2deg); }
+}
+
+@keyframes lid-off {
+  to {
+    opacity: 0;
+    transform: translate(-70px, -170px) rotate(-38deg);
+  }
+}
+
+@keyframes glow-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes card-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.95);
+  }
+}
+
+@keyframes particle {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(0) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--distance)) translateY(18px) scale(0.4);
+  }
+}
+
+/* Movimiento reducido: sin temblor, tapa volando ni fuegos; solo aparecen la luz y el premio */
+@media (prefers-reduced-motion: reduce) {
+  .gift,
+  .gift-shake {
+    animation: none;
+  }
+
+  .gift-lid {
+    animation: win-hide 0.2s ease 0.3s both;
+  }
+
+  .gift-glow {
+    animation: win-show 0.3s ease 0.3s both;
+  }
+
+  .win-card {
+    animation: win-show 0.3s ease 0.3s both;
+  }
+
+  .fireworks {
+    display: none;
+  }
+
+  @keyframes win-show {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes win-hide {
+    to { opacity: 0; }
+  }
+}

@@ -249,8 +249,14 @@
 
 .edit-rate {
   display: flex;
+  flex-direction: column;
   gap: 0.5rem;
   margin-top: 1rem;
+}
+
+.edit-rate label {
+  color: #cbd5e1;
+  font-size: 0.85rem;
 }
 
 .edit-rate input {
@@ -277,4 +283,44 @@
     gap: 1rem;
     align-items: flex-start;
   }
+}
+
+.reorder-hint {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  margin: -0.5rem 0 1rem;
+}
+
+.machine-card[draggable="true"] {
+  cursor: grab;
+}
+
+.machine-card.dragging {
+  opacity: 0.4;
+  border-style: dashed;
+}
+
+.drag-handle {
+  color: #64748b;
+  margin-right: 0.25rem;
+}
+
+.btn-move {
+  padding: 0.6rem 0.75rem;
+  background: #334155;
+  color: #e2e8f0;
+  border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-move:hover:not(:disabled) {
+  background: #475569;
+}
+
+.btn-move:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
