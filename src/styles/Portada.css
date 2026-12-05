@@ -195,3 +195,19 @@
 .portada-staff {
   color: #64748b;
 }
+
+.portada-horario {
+  margin-top: 1.25rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.portada-contacto {
+  margin-top: 0.4rem;
+  color: #cbd5e1;
+}
+
+.portada-contacto a {
+  color: #60a5fa;
+  font-weight: 700;
+}

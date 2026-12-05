@@ -5,9 +5,13 @@ import '../styles/Portada.css'
 
 // Portada pública: lo que ve la gente que llega desde Google o el QR.
 // Precios y máquinas se leen en vivo de Firebase, así siempre están al día.
-const DIRECCION = 'Francisco I. Madero #12, C.P. 28500, Colima'
+const DIRECCION = 'Francisco I. Madero #12, C.P. 28500, Cuauhtémoc, Colima'
+const HORARIO = 'Todos los días de 10:00 a.m. a 10:00 p.m.'
+const TELEFONO = '312 180 6223'
+const TEL_LINK = 'tel:+523121806223'
+const WHATSAPP = 'https://wa.me/523121806223'
 const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=' +
-  encodeURIComponent('Cyber ZonaDeBatalla, Francisco I. Madero 12, 28500, Colima')
+  encodeURIComponent('Francisco I. Madero 12, 28500 Cuauhtémoc, Colima')
 
 const ICONOS = { pc: '🖥️', ps5: '🎮', xbox: '🟩' }
 
@@ -35,7 +39,7 @@ export default function Portada() {
   return (
     <div className="portada">
       <header className="portada-hero">
-        <p className="portada-kicker">Ciber de videojuegos en Colima</p>
+        <p className="portada-kicker">Ciber de videojuegos en Cuauhtémoc, Colima</p>
         <h1>Cyber ZonaDeBatalla</h1>
         <p className="portada-lema">PC Gaming, PlayStation 5 y Xbox. Llega, escoge tu máquina y a jugar.</p>
         <div className="portada-cta">
@@ -45,7 +49,11 @@ export default function Portada() {
           <a className="portada-btn" href="/public">
             🔴 Ver máquinas en vivo
           </a>
+          <a className="portada-btn" href={TEL_LINK}>
+            📞 Llamar
+          </a>
         </div>
+        <p className="portada-horario">🕙 {HORARIO}</p>
       </header>
 
       <main>
@@ -78,7 +86,13 @@ export default function Portada() {
         <section className="portada-seccion" aria-labelledby="ubicacion">
           <h2 id="ubicacion">Dónde estamos</h2>
           <div className="portada-ubicacion">
-            <p className="portada-direccion">{DIRECCION}</p>
+            <div>
+              <p className="portada-direccion">{DIRECCION}</p>
+              <p className="portada-contacto">🕙 {HORARIO}</p>
+              <p className="portada-contacto">
+                📞 <a href={TEL_LINK}>{TELEFONO}</a> · <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              </p>
+            </div>
             <a className="portada-btn primario" href={MAPS_URL} target="_blank" rel="noopener noreferrer">
               Abrir en Google Maps
             </a>
@@ -97,7 +111,7 @@ export default function Portada() {
       </main>
 
       <footer className="portada-footer">
-        <p>© {new Date().getFullYear()} Cyber ZonaDeBatalla · Colima</p>
+        <p>© {new Date().getFullYear()} Cyber ZonaDeBatalla · Cuauhtémoc, Colima</p>
         <a href="/sistema" className="portada-staff">Acceso del personal</a>
       </footer>
     </div>
