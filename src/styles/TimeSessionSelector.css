@@ -268,3 +268,72 @@
   background: rgba(248, 113, 113, 0.18);
   color: #fca5a5;
 }
+
+/* Escoger cuánto tiempo de la ruleta usar; lo demás se queda guardado */
+.bonus-picker {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: #0f172a;
+  border: 2px solid #a855f7;
+  border-radius: 0.75rem;
+}
+
+.bonus-picker-title {
+  margin: 0 0 0.75rem 0;
+  font-weight: 700;
+  color: #e9d5ff;
+}
+
+.bonus-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.bonus-chip {
+  padding: 0.55rem 0.9rem;
+  background: #1e293b;
+  border: 2px solid #475569;
+  border-radius: 999px;
+  color: #cbd5e1;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.bonus-chip:hover {
+  border-color: #a855f7;
+  color: #e9d5ff;
+}
+
+.bonus-chip.active {
+  background: rgba(168, 85, 247, 0.25);
+  border-color: #a855f7;
+  color: #f3e8ff;
+}
+
+.bonus-picker .custom-input-group {
+  margin-bottom: 0.5rem;
+}
+
+.bonus-picker-info {
+  margin: 0 0 0.75rem 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.bonus-picker-info strong {
+  color: #e9d5ff;
+}
+
+.bonus-picker-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.btn-confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}

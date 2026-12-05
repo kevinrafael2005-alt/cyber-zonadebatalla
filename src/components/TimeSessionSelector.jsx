@@ -71,9 +71,21 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
     onStart(REWARD_MINUTES, 0, { ...clientInfo, freeMinutes: REWARD_MINUTES, freeSource: 'horas', redeemReward: true })
   }
 
-  // El tiempo ganado en la ruleta se usa completo en esta sesión
+  // El tiempo ganado en la ruleta: el cliente escoge cuánto usar y el resto le queda guardado
+  const [bonusPickerOpen, setBonusPickerOpen] = useState(false)
+  const [bonusToUse, setBonusToUse] = useState('')
+  const bonusOptions = [15, 30, 45, 60, 90, 120].filter(m => m < bonusMinutes)
+  const bonusValue = Math.min(Math.round(parseFloat(bonusToUse) || 0), bonusMinutes)
+  const bonusLeft = bonusMinutes - bonusValue
+
+  const openBonusPicker = () => {
+    setBonusToUse(String(bonusMinutes))
+    setBonusPickerOpen(true)
+  }
+
   const handleUseBonus = () => {
-    onStart(bonusMinutes, 0, { ...clientInfo, freeMinutes: bonusMinutes, freeSource: 'ruleta', redeemBonus: bonusMinutes })
+    if (bonusValue <= 0) return
+    onStart(bonusValue, 0, { ...clientInfo, freeMinutes: bonusValue, freeSource: 'ruleta', redeemBonus: bonusValue })
   }
 
   return (
@@ -96,7 +108,7 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
           {!isAdding && (
             <div className="client-picker">
               <h3>👤 Cliente</h3>
-              <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
+              <select value={clientId} onChange={(e) => { setClientId(e.target.value); setBonusPickerOpen(false) }}>
                 <option value="">— Selecciona un cliente —</option>
                 {clients.map(c => {
                   const r = getClientRewards(c)
@@ -143,10 +155,60 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
                   🎁 Usar 1 hora gratis ({rewards.available} disponible{rewards.available > 1 ? 's' : ''})
                 </button>
               )}
-              {bonusMinutes > 0 && (
-                <button type="button" className="btn-reward btn-bonus" onClick={handleUseBonus}>
-                  🎡 Usar {formatMinutes(bonusMinutes)} ganados en la ruleta
+              {bonusMinutes > 0 && !bonusPickerOpen && (
+                <button type="button" className="btn-reward btn-bonus" onClick={openBonusPicker}>
+                  🎡 Usar tiempo de la ruleta (tiene {formatMinutes(bonusMinutes)})
                 </button>
+              )}
+              {bonusMinutes > 0 && bonusPickerOpen && (
+                <div className="bonus-picker">
+                  <p className="bonus-picker-title">🎡 ¿Cuánto tiempo quiere usar? (tiene {formatMinutes(bonusMinutes)})</p>
+                  <div className="bonus-chips">
+                    {bonusOptions.map(m => (
+                      <button
+                        key={m}
+                        type="button"
+                        className={`bonus-chip ${bonusValue === m ? 'active' : ''}`}
+                        onClick={() => setBonusToUse(String(m))}
+                      >
+                        {m < 60 ? `${m} min` : formatMinutes(m)}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className={`bonus-chip ${bonusValue === bonusMinutes ? 'active' : ''}`}
+                      onClick={() => setBonusToUse(String(bonusMinutes))}
+                    >
+                      Todo ({formatMinutes(bonusMinutes)})
+                    </button>
+                  </div>
+                  <div className="custom-input-group">
+                    <input
+                      type="number"
+                      min="1"
+                      max={bonusMinutes}
+                      step="1"
+                      value={bonusToUse}
+                      onChange={(e) => setBonusToUse(e.target.value)}
+                      placeholder="Minutos"
+                    />
+                    <span className="unit">minutos</span>
+                  </div>
+                  <p className="bonus-picker-info">
+                    {bonusValue > 0
+                      ? <>Usa <strong>{formatMinutes(bonusValue)}</strong> · le quedan guardados <strong>{formatMinutes(bonusLeft)}</strong></>
+                      : 'Escribe cuántos minutos quiere usar'}
+                    {parseFloat(bonusToUse) > bonusMinutes && ` (máximo ${formatMinutes(bonusMinutes)})`}
+                  </p>
+                  <div className="bonus-picker-actions">
+                    <button type="button" className="btn-cancel" onClick={() => setBonusPickerOpen(false)}>
+                      Cancelar
+                    </button>
+                    <button type="button" className="btn-confirm" onClick={handleUseBonus} disabled={bonusValue <= 0}>
+                      ✅ Iniciar con {bonusValue > 0 ? formatMinutes(bonusValue) : '...'}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           )}
