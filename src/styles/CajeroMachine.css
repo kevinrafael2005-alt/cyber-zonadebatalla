@@ -323,3 +323,145 @@
 .btn-mark-paid:hover {
   background: #059669;
 }
+
+/* ===== Varios jugadores en una consola ===== */
+.btn-add-player {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+}
+
+.players-section {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: #0f172a;
+  border: 1px solid #8b5cf6;
+  border-radius: 0.75rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.players-title {
+  font-weight: 700;
+  color: #ddd6fe;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.players-title span {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.player-row {
+  padding: 0.6rem 0.7rem;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-left: 4px solid #8b5cf6;
+  border-radius: 0.5rem;
+}
+
+.player-row.expired {
+  border-color: #ef4444;
+  border-left-color: #ef4444;
+  background: rgba(127, 29, 29, 0.35);
+}
+
+.player-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+
+.player-name {
+  color: #f1f5f9;
+}
+
+.player-remaining {
+  color: #34d399;
+}
+
+.player-remaining.expired {
+  color: #fca5a5;
+}
+
+.player-meta {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.player-owed {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.player-paid {
+  color: #6ee7b7;
+}
+
+.player-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.player-actions button {
+  flex: 1 1 auto;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.move-panel {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: #0f172a;
+  border: 1px solid #0ea5e9;
+  border-radius: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.move-title {
+  font-weight: 700;
+  color: #e0f2fe;
+}
+
+.move-hint {
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.move-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.5rem;
+}
+
+.move-target {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.6rem 0.7rem;
+  background: #1e293b;
+  border: 2px solid #334155;
+  border-radius: 0.5rem;
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.move-target span {
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.move-target.free:hover {
+  border-color: #10b981;
+}
+
+.move-target.busy:hover {
+  border-color: #8b5cf6;
+}

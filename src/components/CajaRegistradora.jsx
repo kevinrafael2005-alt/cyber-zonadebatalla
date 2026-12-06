@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react'
-import { calculateTime, calculateCost, addTransaction, stopMachine, formatCurrency, getExtrasTotal, getPrepaidAmount, getPaidAmount, getHalfHourRate, addClientMinutes, getClients, getClientBalance, spendClientBalance, REWARD_EVERY_HOURS, FREE_SOURCE_LABELS } from '../services/storage'
+import { calculateTime, calculateCost, addTransaction, stopMachine, removeMachinePlayer, formatCurrency, getExtrasTotal, getPrepaidAmount, getPaidAmount, getHalfHourRate, addClientMinutes, getClients, getClientBalance, spendClientBalance, REWARD_EVERY_HOURS, FREE_SOURCE_LABELS } from '../services/storage'
 import Ticket from './Ticket'
 import '../styles/CajaRegistradora.css'
 import '../styles/ClientRegistry.css'
 
-export default function CajaRegistradora({ machine, machineType, onClose }) {
+// player: si se cobra a un jugador extra de la consola (no a la sesión principal)
+export default function CajaRegistradora({ machine: machineData, machineType, player = null, onClose }) {
+  const machine = player
+    ? { ...player, id: machineData.id, name: machineData.name, type: machineData.type, active: true }
+    : machineData
   const [timeMinutes, setTimeMinutes] = useState(0)
   const [realTimeCost, setRealTimeCost] = useState(0)
   // Con tiempo pedido se cobra lo acordado aunque el tiempo real haya subido el precio
@@ -34,7 +38,7 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
       const interval = setInterval(update, 1000)
       return () => clearInterval(interval)
     }
-  }, [machine])
+  }, [machineData, player])
 
   // Extras agregados mientras corría el tiempo + el que se capture al cobrar
   const runningExtras = machine.extras || []
@@ -72,7 +76,11 @@ export default function CajaRegistradora({ machine, machineType, onClose }) {
       return
     }
 
-    stopMachine(machine.id)
+    if (player) {
+      removeMachinePlayer(machine.id, player.playerId)
+    } else {
+      stopMachine(machine.id)
+    }
     const paidWithBalance = machine.clientId && balanceUsed > 0
       ? spendClientBalance(machine.clientId, balanceUsed)
       : 0

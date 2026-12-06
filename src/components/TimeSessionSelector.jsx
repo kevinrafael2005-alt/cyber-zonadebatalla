@@ -8,7 +8,7 @@ const FREE = 'libre'
 const formatMinutes = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 
 // Se captura dinero y se convierte a tiempo. mode="add" es para sumar tiempo a una sesión
-export default function TimeSessionSelector({ machine, machineType, mode = 'start', onStart, onClose }) {
+export default function TimeSessionSelector({ machine, machineType, mode = 'start', title = null, onStart, onClose }) {
   const isAdding = mode === 'add'
   const hourly = machineType?.hourlyRate || 0
   const presets = [
@@ -92,7 +92,7 @@ export default function TimeSessionSelector({ machine, machineType, mode = 'star
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content timer-selector" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>{isAdding ? '➕ Agregar Tiempo' : '⏱️ Seleccionar Tiempo'}</h2>
+          <h2>{title || (isAdding ? '➕ Agregar Tiempo' : '⏱️ Seleccionar Tiempo')}</h2>
           <button className="close-btn" onClick={onClose}>✕</button>
         </div>
 

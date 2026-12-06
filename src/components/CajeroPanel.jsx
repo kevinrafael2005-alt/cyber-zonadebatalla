@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getMachines, getMachineTypes, startMachine, stopMachine, redeemClientReward, redeemClientBonus, calculateTime, calculateCost, addTransaction } from '../services/storage'
+import { getMachines, getMachineTypes, startMachine, stopMachine, addMachinePlayer, moveMachineSession, redeemClientReward, redeemClientBonus, calculateTime, calculateCost, addTransaction } from '../services/storage'
 import { startRealtimeSync, stopRealtimeSync } from '../services/realtime'
 import CajeroMachine from './CajeroMachine'
 import CajaRegistradora from './CajaRegistradora'
@@ -12,6 +12,7 @@ export default function CajeroPanel() {
   const [machines, setMachines] = useState([])
   const [machineTypes, setMachineTypes] = useState([])
   const [selectedMachine, setSelectedMachine] = useState(null)
+  const [selectedPlayer, setSelectedPlayer] = useState(null)
   const [showCaja, setShowCaja] = useState(false)
   const [tick, setTick] = useState(0) // Forzar re-render cada segundo
   const [showRoulette, setShowRoulette] = useState(false)
@@ -50,6 +51,25 @@ export default function CajeroPanel() {
     loadData()
   }
 
+  // Otro jugador con su propio tiempo en una consola que ya está en uso
+  const handleAddPlayer = (machineId, requestedMinutes, prepaidAmount, client = {}, paid = false) => {
+    if (client.redeemReward) redeemClientReward(client.clientId)
+    if (client.redeemBonus) redeemClientBonus(client.clientId, client.redeemBonus)
+    addMachinePlayer(machineId, requestedMinutes, prepaidAmount, client, paid)
+    loadData()
+  }
+
+  const handleMoveMachine = (fromId, toId) => {
+    moveMachineSession(fromId, toId)
+    loadData()
+  }
+
+  const handleChargePlayer = (machine, player) => {
+    setSelectedMachine(machine)
+    setSelectedPlayer(player)
+    setShowCaja(true)
+  }
+
   const handleStopMachine = (machineId) => {
     stopMachine(machineId)
     loadData()
@@ -57,12 +77,14 @@ export default function CajeroPanel() {
 
   const handleSelectMachine = (machine) => {
     setSelectedMachine(machine)
+    setSelectedPlayer(null)
     setShowCaja(true)
   }
 
   const handleCloseModal = () => {
     setShowCaja(false)
     setSelectedMachine(null)
+    setSelectedPlayer(null)
     loadData()
   }
 
@@ -116,6 +138,10 @@ export default function CajeroPanel() {
               onStop={() => handleStopMachine(machine.id)}
               onCharge={() => handleSelectMachine(machine)}
               onUpdate={loadData}
+              allMachines={machines}
+              onAddPlayer={(mins, amount, client, paid) => handleAddPlayer(machine.id, mins, amount, client, paid)}
+              onMove={(toId) => handleMoveMachine(machine.id, toId)}
+              onChargePlayer={(player) => handleChargePlayer(machine, player)}
             />
           )
         })}
@@ -124,6 +150,7 @@ export default function CajeroPanel() {
       {showCaja && selectedMachine && (
         <CajaRegistradora
           machine={selectedMachine}
+          player={selectedPlayer}
           machineType={machineTypes.find(t => t.id === selectedMachine.type)}
           onClose={handleCloseModal}
         />

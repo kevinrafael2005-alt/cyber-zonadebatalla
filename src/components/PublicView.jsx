@@ -98,6 +98,23 @@ export default function PublicView() {
                     </div>
                   )}
 
+                  {(machine.players || []).map((player, i) => {
+                    const used = calculateTime(player.startTime)
+                    return (
+                      <div
+                        key={player.playerId}
+                        className={`detail-row remaining ${player.requestedMinutes && used >= player.requestedMinutes ? 'expired' : ''}`}
+                      >
+                        <span className="label">🎮 {player.clientName || `Jugador ${i + 2}`}:</span>
+                        <span className="value">
+                          {player.requestedMinutes
+                            ? formatRemaining(player.requestedMinutes - used)
+                            : `${String(Math.floor(used / 60)).padStart(2, '0')}h ${String(used % 60).padStart(2, '0')}m`}
+                        </span>
+                      </div>
+                    )
+                  })}
+
                   <div className="detail-row">
                     <span className="label">Tarifa:</span>
                     <span className="value">${type?.hourlyRate || 0}/h</span>

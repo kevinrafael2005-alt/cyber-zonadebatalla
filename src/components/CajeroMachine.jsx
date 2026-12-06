@@ -1,9 +1,56 @@
 import { useState, useEffect } from 'react'
 import TimeSessionSelector from './TimeSessionSelector'
-import { pauseMachine, resumeMachine, addMachineExtra, addMachineTime, getExtrasTotal, getPrepaidAmount, getPaidAmount, getOwedAmount, markMachinePaid, getHalfHourRate, formatRemaining, formatCurrency } from '../services/storage'
+import { pauseMachine, resumeMachine, addMachineExtra, addMachineTime, getExtrasTotal, getPrepaidAmount, getPaidAmount, getOwedAmount, markMachinePaid, getHalfHourRate, formatRemaining, formatCurrency, calculateTime, calculateCost, getMachinePlayers, getSessionLabel, addPlayerTime, markPlayerPaid } from '../services/storage'
 import '../styles/CajeroMachine.css'
 
-export default function CajeroMachine({ machine, type, time, cost, onStart, onStop, onCharge, onUpdate }) {
+// Un jugador extra en la consola: su propio reloj, pago y botón de cobrar
+function PlayerRow({ player, index, type, onAddTime, onMarkPaid, onCharge }) {
+  const used = calculateTime(player.startTime)
+  const prepaid = getPrepaidAmount(player, type)
+  const owed = getOwedAmount(player, type)
+  const remaining = player.requestedMinutes ? player.requestedMinutes - used : null
+  const expired = remaining !== null && remaining <= 0
+  const cost = (prepaid ?? calculateCost(used, type)) + getExtrasTotal(player)
+
+  return (
+    <div className={`player-row ${expired ? 'expired' : ''}`}>
+      <div className="player-head">
+        <span className="player-name">
+          🎮 {getSessionLabel(player, `Jugador ${index + 2}`)}{player.freeMinutes > 0 ? ' 🎁' : ''}
+        </span>
+        <span className={`player-remaining ${expired ? 'expired' : ''}`}>
+          {remaining !== null
+            ? (expired ? '⏰ ¡Vencido!' : `⏳ ${formatRemaining(remaining)}`)
+            : `⏱️ ${String(Math.floor(used / 60)).padStart(2, '0')}h ${String(used % 60).padStart(2, '0')}m`}
+        </span>
+      </div>
+      <div className="player-meta">
+        {player.clientName && player.fromMachineName && <span>Venía de {player.fromMachineName} · </span>}
+        {prepaid != null
+          ? (owed > 0 ? <span className="player-owed">Debe {formatCurrency(owed)}</span> : <span className="player-paid">Pagado {formatCurrency(getPaidAmount(player))}</span>)
+          : <span>Lleva {formatCurrency(cost)}</span>}
+      </div>
+      <div className="player-actions">
+        {player.requestedMinutes && (
+          <button type="button" className="btn-extra" onClick={onAddTime}>⏱ +Tiempo</button>
+        )}
+        {prepaid != null && owed > 0 && (
+          <button type="button" className="btn-mark-paid" onClick={onMarkPaid}>Marcar pagado</button>
+        )}
+        <button type="button" className="btn-charge" onClick={onCharge}>💰 Cobrar</button>
+      </div>
+    </div>
+  )
+}
+
+export default function CajeroMachine({ machine, type, time, cost, onStart, onStop, onCharge, onUpdate, allMachines = [], onAddPlayer, onMove, onChargePlayer }) {
+  const [showAddPlayer, setShowAddPlayer] = useState(false)
+  const [showMove, setShowMove] = useState(false)
+  const [addTimePlayer, setAddTimePlayer] = useState(null)
+  const [alertedPlayers, setAlertedPlayers] = useState([])
+  const players = machine.active ? getMachinePlayers(machine) : []
+  // Solo consolas del mismo tipo, para que no cambie el precio del tiempo
+  const moveTargets = allMachines.filter(m => m.id !== machine.id && m.type === machine.type)
   const [showTimeSelector, setShowTimeSelector] = useState(false)
   const [showAddTime, setShowAddTime] = useState(false)
   const [timeExpired, setTimeExpired] = useState(false)
@@ -54,6 +101,16 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
     }
   }, [time, machine.active, machine.requestedMinutes, timeExpired, hasPlayedSound])
 
+  // Alarma cuando se le acaba el tiempo a un jugador extra
+  useEffect(() => {
+    const expiredIds = players
+      .filter(p => p.requestedMinutes && p.requestedMinutes - calculateTime(p.startTime) <= 0)
+      .map(p => p.playerId)
+    const isNew = expiredIds.some(id => !alertedPlayers.includes(id))
+    if (isNew) playAlertSound()
+    if (isNew || expiredIds.length !== alertedPlayers.length) setAlertedPlayers(expiredIds)
+  }, [time, machine])
+
   const playAlertSound = () => {
     try {
       const audioContext = new (window.AudioContext || window.webkitAudioContext)()
@@ -93,10 +150,10 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
       </div>
 
       <div className="machine-info">
-        {machine.active && machine.clientName && (
+        {machine.active && (machine.clientName || players.length > 0) && (
           <div className="info-row machine-client">
-            <span className="label">👤 Cliente:</span>
-            <span className="value">{machine.clientName}{machine.freeMinutes > 0 ? ' 🎁' : ''}</span>
+            <span className="label">👤 {players.length > 0 ? 'Jugador 1:' : 'Cliente:'}</span>
+            <span className="value">{getSessionLabel(machine, 'Sin nombre')}{machine.freeMinutes > 0 ? ' 🎁' : ''}</span>
           </div>
         )}
         <div className="info-row">
@@ -174,6 +231,57 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
         </div>
       </div>
 
+      {players.length > 0 && (
+        <div className="players-section">
+          <div className="players-title">
+            👥 {players.length + 1} jugadores en esta consola
+            <span>Cada uno con su propio tiempo · arriba está el Jugador 1</span>
+          </div>
+          {players.map((player, i) => (
+            <PlayerRow
+              key={player.playerId}
+              player={player}
+              index={i}
+              type={type}
+              onAddTime={() => setAddTimePlayer(player)}
+              onMarkPaid={() => {
+                markPlayerPaid(machine.id, player.playerId, type)
+                onUpdate && onUpdate()
+              }}
+              onCharge={() => onChargePlayer && onChargePlayer(player)}
+            />
+          ))}
+        </div>
+      )}
+
+      {showMove && (
+        <div className="move-panel">
+          <p className="move-title">🔀 ¿A qué consola se cambian?</p>
+          <p className="move-hint">El tiempo sigue igual, no se reinicia.{players.length > 0 ? ` Se mueven los ${players.length + 1} jugadores.` : ''}</p>
+          {moveTargets.length === 0 ? (
+            <p className="move-hint">No hay otra consola del mismo tipo.</p>
+          ) : (
+            <div className="move-targets">
+              {moveTargets.map(m => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`move-target ${m.active ? 'busy' : 'free'}`}
+                  onClick={() => {
+                    onMove && onMove(m.id)
+                    setShowMove(false)
+                  }}
+                >
+                  <strong>{m.name}</strong>
+                  <span>{m.active ? `Ocupada · se agregan como jugadores` : 'Libre'}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" className="btn-extra-cancel" onClick={() => setShowMove(false)}>Cancelar</button>
+        </div>
+      )}
+
       {showExtraForm && (
         <form className="extra-form" onSubmit={handleAddExtra}>
           <input
@@ -240,6 +348,16 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
           </button>
         )}
         {machine.active && (
+          <button className="btn-extra btn-add-player" onClick={() => setShowAddPlayer(true)}>
+            👥 + Jugador
+          </button>
+        )}
+        {machine.active && (
+          <button className="btn-extra" onClick={() => setShowMove(!showMove)}>
+            🔀 Cambiar de consola
+          </button>
+        )}
+        {machine.active && (
           <button className="btn-charge" onClick={onCharge}>
             💰 Cobrar
           </button>
@@ -255,6 +373,33 @@ export default function CajeroMachine({ machine, type, time, cost, onStart, onSt
             setShowTimeSelector(false)
           }}
           onClose={() => setShowTimeSelector(false)}
+        />
+      )}
+
+      {showAddPlayer && (
+        <TimeSessionSelector
+          machine={machine}
+          machineType={type}
+          title="👥 Agregar jugador a esta consola"
+          onStart={(minutes, amount, client, paid) => {
+            onAddPlayer && onAddPlayer(minutes, amount, client, paid)
+            setShowAddPlayer(false)
+          }}
+          onClose={() => setShowAddPlayer(false)}
+        />
+      )}
+
+      {addTimePlayer && (
+        <TimeSessionSelector
+          machine={{ ...addTimePlayer, name: `${machine.name} · ${getSessionLabel(addTimePlayer)}` }}
+          machineType={type}
+          mode="add"
+          onStart={(minutes, amount, client, paid) => {
+            addPlayerTime(machine.id, addTimePlayer.playerId, amount, type, paid)
+            setAddTimePlayer(null)
+            onUpdate && onUpdate()
+          }}
+          onClose={() => setAddTimePlayer(null)}
         />
       )}
 

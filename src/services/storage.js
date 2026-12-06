@@ -127,6 +127,8 @@ export function startMachine(machineId, requestedMinutes = null, prepaidAmount =
     machine.clientName = client.clientName || null
     machine.freeMinutes = client.freeMinutes || 0
     machine.freeSource = client.freeSource || null
+    machine.fromMachineName = null
+    machine.players = []
     saveMachines(machines)
     syncMachineToFirebase(machine)
   }
@@ -162,7 +164,18 @@ export function resumeMachine(machineId) {
 export function stopMachine(machineId) {
   const machines = getMachines()
   const machine = machines.find(m => m.id === machineId)
+  // Si hay más jugadores en la consola, el siguiente pasa a ser la sesión principal
+  // y la consola sigue activa con su tiempo intacto
+  if (machine && (machine.players || []).length > 0) {
+    const [next, ...rest] = machine.players
+    applySession(machine, next)
+    machine.players = rest
+    saveMachines(machines)
+    syncMachineToFirebase(machine)
+    return machine
+  }
   if (machine) {
+    machine.players = []
     machine.active = false
     machine.startTime = null
     machine.extras = []
@@ -170,6 +183,7 @@ export function stopMachine(machineId) {
     machine.clientName = null
     machine.freeMinutes = 0
     machine.freeSource = null
+    machine.fromMachineName = null
     machine.paidAmount = 0
     saveMachines(machines)
     syncMachineToFirebase(machine)
@@ -722,4 +736,156 @@ export function addRouletteSpin({ prizeName, minutes, applied, clientId, clientN
     fb.updateDocument('rouletteSpins', spin.id, spin)
   }).catch(() => {})
   return spin
+}
+
+// ===== Varios jugadores en una sola consola =====
+// Cada jugador extra lleva su propio tiempo, pago y extras dentro de machine.players.
+// La sesión principal sigue guardada en la máquina como siempre.
+
+// Datos de una sesión (sirve para la principal y para cada jugador)
+function readSession(source) {
+  return {
+    startTime: source.startTime || new Date().toISOString(),
+    requestedMinutes: source.requestedMinutes ?? null,
+    prepaidAmount: source.prepaidAmount ?? null,
+    paidAmount: source.paidAmount || 0,
+    extras: source.extras || [],
+    clientId: source.clientId || null,
+    clientName: source.clientName || null,
+    freeMinutes: source.freeMinutes || 0,
+    freeSource: source.freeSource || null,
+    fromMachineName: source.fromMachineName || null
+  }
+}
+
+// Pone una sesión como la principal de la máquina
+function applySession(machine, session) {
+  Object.assign(machine, readSession(session))
+  machine.active = true
+  machine.paused = false
+  machine.pausedAt = null
+  machine.pausedTime = 0
+  machine.timeExpired = false
+}
+
+function newPlayerId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+export function getMachinePlayers(machine) {
+  return machine?.players || []
+}
+
+// Nombre para mostrar de un jugador o de la sesión principal
+export function getSessionLabel(session, fallback = 'Jugador') {
+  if (session?.clientName) return session.clientName
+  if (session?.fromMachineName) return `Venía de ${session.fromMachineName}`
+  return fallback
+}
+
+// Agrega un jugador nuevo con su propio tiempo a una consola que ya está en uso
+export function addMachinePlayer(machineId, requestedMinutes = null, prepaidAmount = null, client = {}, paid = false) {
+  const machines = getMachines()
+  const machine = machines.find(m => m.id === machineId)
+  if (!machine || !machine.active) return null
+  const player = {
+    ...readSession({
+      startTime: new Date().toISOString(),
+      requestedMinutes,
+      prepaidAmount,
+      paidAmount: paid && prepaidAmount ? prepaidAmount : 0,
+      clientId: client.clientId,
+      clientName: client.clientName,
+      freeMinutes: client.freeMinutes,
+      freeSource: client.freeSource
+    }),
+    playerId: newPlayerId()
+  }
+  machine.players = [...(machine.players || []), player]
+  saveMachines(machines)
+  syncMachineToFirebase(machine)
+  return player
+}
+
+// Pasa la sesión de una consola (y sus jugadores extra) a otra sin perder el tiempo:
+// el reloj sigue contando desde la hora en que empezaron.
+// Si la consola destino está libre, la sesión pasa a ser la principal; si está ocupada, se agrega como jugador
+export function moveMachineSession(fromId, toId) {
+  const machines = getMachines()
+  const source = machines.find(m => m.id === fromId)
+  const target = machines.find(m => m.id === toId)
+  if (!source || !target || source === target || !source.active) return null
+
+  const moving = [
+    { ...readSession(source), fromMachineName: source.name, playerId: newPlayerId() },
+    ...(source.players || []).map(p => ({ ...p, fromMachineName: p.fromMachineName || source.name }))
+  ]
+
+  if (target.active) {
+    target.players = [...(target.players || []), ...moving]
+  } else {
+    const [first, ...rest] = moving
+    applySession(target, first)
+    target.players = rest
+  }
+
+  // La consola de origen queda libre
+  source.active = false
+  source.startTime = null
+  source.requestedMinutes = null
+  source.prepaidAmount = null
+  source.paidAmount = 0
+  source.extras = []
+  source.clientId = null
+  source.clientName = null
+  source.freeMinutes = 0
+  source.freeSource = null
+  source.fromMachineName = null
+  source.paused = false
+  source.pausedAt = null
+  source.players = []
+
+  saveMachines(machines)
+  syncMachineToFirebase(source)
+  syncMachineToFirebase(target)
+  return target
+}
+
+// Cambia los datos de un jugador extra
+function updatePlayer(machineId, playerId, change) {
+  const machines = getMachines()
+  const machine = machines.find(m => m.id === machineId)
+  const player = machine && (machine.players || []).find(p => p.playerId === playerId)
+  if (!player) return null
+  change(player)
+  saveMachines(machines)
+  syncMachineToFirebase(machine)
+  return player
+}
+
+export function removeMachinePlayer(machineId, playerId) {
+  const machines = getMachines()
+  const machine = machines.find(m => m.id === machineId)
+  if (!machine) return null
+  machine.players = (machine.players || []).filter(p => p.playerId !== playerId)
+  saveMachines(machines)
+  syncMachineToFirebase(machine)
+  return machine
+}
+
+export function addPlayerTime(machineId, playerId, amount, type, paid = false) {
+  return updatePlayer(machineId, playerId, player => {
+    if (!player.requestedMinutes) return
+    const prepaid = getPrepaidAmount(player, type)
+    player.requestedMinutes += minutesForAmount(amount, type)
+    player.prepaidAmount = prepaid + Math.round(amount)
+    if (paid) player.paidAmount = (player.paidAmount || 0) + Math.round(amount)
+  })
+}
+
+export function markPlayerPaid(machineId, playerId, type) {
+  return updatePlayer(machineId, playerId, player => {
+    const prepaid = getPrepaidAmount(player, type)
+    if (prepaid != null) player.paidAmount = prepaid
+  })
 }
